@@ -90,7 +90,7 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .paste-issues ul{margin:4px 0 0;padding-left:16px;list-style:disc}
 .paste-issues li{margin:2px 0;word-break:break-all}
 .paste-issues li b{font-weight:700}
-.paste-help{margin:4px 0 0;font-size:12px;color:var(--mut)}
+.paste-help{margin:6px 0 0;font-size:12px;line-height:1.55;color:var(--mut)}
 .paste-help b{font-weight:700;color:var(--ink2)}
 
 /* ---------- 멤버 카드 ---------- */
@@ -283,7 +283,11 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
         </div>
         <div id="pasteStatus" class="paste-status" aria-live="polite"></div>
         <div id="pasteIssues" class="paste-issues" role="alert" hidden></div>
-        <p class="paste-help">한 줄에 한 명: <b>이름 포지션 점수</b> (예: 김탑 탑 6 · 박미드 미드/원딜 8.5/7). 포지션·점수가 없으면 이름만 담기고, 아래 카드에서 고르면 됩니다.</p>
+        <div class="paste-help">
+          <b>입력 형식</b> · 한 줄에 한 명 <b>이름 포지션 점수</b> (예: 김탑 탑 6, 이름만 써도 됨 · 복수 포지션은 탑/미드 9/6)<br>
+          구분자: 공백 · 쉼표(,) · 콜론(:) · 탭 · 괄호 · 앞번호(1. ) — 빈 줄은 건너뜁니다.<br>
+          점수만 있고 포지션이 없으면 반영하지 않고, 읽지 못한 줄은 줄 번호·원문·이유를 아래에 표시합니다.
+        </div>
       </div>
     </section>
 
@@ -1088,7 +1092,7 @@ var DEMO_TEXT = [
     var msg = members.length + '명 반영됨';
     if (missing) msg += ' · 포지션 미선택 ' + missing + '명';
     if (noScore) msg += ' · 점수 미입력 ' + noScore + '명';
-    if (members.length !== 10) msg += ' · 출전 10명으로 맞춰 주세요';
+    if (members.length !== 10) msg += ' · 출전 10명을 맞춰주세요. 현재 ' + members.length + '명';
     else if (!missing && !noScore) msg += ' — 바로 팀 나누기를 누르면 됩니다';
     setPasteStatus(msg, false);
   }
