@@ -192,6 +192,8 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .ctab-active{color:var(--ink);font-weight:700;border-bottom-color:var(--blue)}
 .ctab-badge{font-size:11px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
 .ctab-active .ctab-badge{color:var(--blue);font-weight:700}
+.ctab-badge.ctab-hold{color:#92400E;font-weight:700}
+.ctab-active .ctab-badge.ctab-hold{color:#92400E}
 @media (max-width:380px){
   .ctab{padding:4px 4px;gap:1px;font-size:12.5px}
   .ctab-top{gap:3px}
@@ -1186,7 +1188,8 @@ function encodeBoardShare(board, idx) {
   return { i: idx, b: POSITIONS.map(function (p) { return [board.assign[p][0], board.assign[p][1]]; }) };
 }
 /* 후보 탭 목록 — 후보 1·2·3은 picked 순서 그대로 고정(점수차가 바뀌어도 재정렬하지 않는다).
- * swapped=true면 그 후보 탭에 '교체됨' 표시, incomplete면 '차이 N*' 참고 표시. */
+ * swapped=true면 그 후보 탭에 '교체됨' 표시, incomplete면 차이 수치 대신 '차이 보류'
+ * (합계 불완전이라 밸런스 계산 보류와 같은 기준 — 참고 점수차는 title에만 둔다). */
 function candidateTabs(lastView) {
   if (!lastView || !lastView.picked) return [];
   return lastView.picked.map(function (r, i) {
@@ -1195,6 +1198,14 @@ function candidateTabs(lastView) {
     var inc = !!(bd && (bd.ca < POSITIONS.length || bd.cb < POSITIONS.length));
     return { i: i, label: '후보 ' + (i + 1), diff: d, incomplete: inc, swapped: boardSwapped(bd) };
   });
+}
+/* 후보 탭 차이 라벨 — 합계 불완전(미등록 포지션 포함) 후보는 정상 비교 수치처럼 보이지 않게 '차이 보류'. */
+function tabDiffLabel(t) {
+  if (!t) return '';
+  return t.incomplete ? '차이 보류' : '차이 ' + t.diff.toFixed(1);
+}
+function tabDiffTitle(t) {
+  return (t && t.incomplete) ? '합계 불완전(미등록 포지션 포함) — 참고 점수차 ' + t.diff.toFixed(1) + ', 비교 보류' : '';
 }
 /* 후보 탭 전환 — 다른 후보로 넘어가면 선택 상태(pick)를 즉시 지운다(후보 간 선택 누수 방지). */
 function selectCandidate(lastView, pick, i) {
@@ -1573,7 +1584,7 @@ function parseBoardShare(x, active) {
         var i = t.i;
         return '<button type="button" role="tab" data-cand="' + i + '" aria-selected="' + (i === last.idx ? 'true' : 'false') + '" class="ctab' + (i === last.idx ? ' ctab-active' : '') + '">' +
           '<span class="ctab-top"><span>후보 ' + (i + 1) + '</span>' + (t.swapped ? '<span class="ctab-sw" title="선수 자리가 바뀐 후보">교체됨</span>' : '') + '</span>' +
-          '<span class="ctab-badge"' + (t.incomplete ? ' title="합계 불완전(미등록 포지션 포함) — 참고용"' : '') + '>차이 ' + t.diff.toFixed(1) + (t.incomplete ? '*' : '') + '</span></button>';
+          '<span class="ctab-badge' + (t.incomplete ? ' ctab-hold' : '') + '"' + (t.incomplete ? ' title="' + tabDiffTitle(t) + '"' : '') + '>' + tabDiffLabel(t) + '</span></button>';
       }).join('') +
     '</div>';
   }
@@ -1648,7 +1659,7 @@ function parseBoardShare(x, active) {
       balHtml +
       swapBoxHtml(board, members) +
       '<div class="lanes">' + lanes + '</div>' +
-      (anyMissing ? '<div class="fbfoot">* 미등록 포지션은 점수 없음(-)으로 표시하고 팀 합계에서 제외했어요 — A팀 ' + ca + '명 · B팀 ' + cb + '명 기준. 합계 불완전(미등록 포지션 포함)이라 밸런스 %는 계산 보류예요.</div>' : '') +
+      (anyMissing ? '<div class="fbfoot">합계 불완전(미등록 포지션 포함) — 미등록 포지션은 점수 없음(-)으로 표시하고 팀 합계에서 제외했어요(A팀 ' + ca + '명 · B팀 ' + cb + '명 기준). 그래서 밸런스 %와 후보 탭 차이는 계산 보류로 표시하고, 위 점수차 수치는 참고값이에요.</div>' : '') +
       (anyNotPoss ? '<div class="fbfoot npfoot">† 가능 포지션 아님 — 선수의 가능 포지션 목록에 없는 자리로 교체된 자리예요. 점수가 있으면 그 자리 점수로 계산하고, 점수도 없으면 합계에서 제외해요.</div>' : '') +
       '<div class="vsfoot">점수차 최소 + 0.5 이내 · 후보끼리 최소 2명 다름</div>' +
     '</div>';
