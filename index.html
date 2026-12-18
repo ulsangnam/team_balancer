@@ -794,7 +794,7 @@ if (typeof module !== 'undefined') module.exports = { POSITIONS: POSITIONS, comp
         var v = m.scores[p], has = v != null && v !== '';
         var n = has ? Number(v) : 0;
         var pct = (isFinite(n) ? Math.max(0, Math.min(100, n * 10)) : 0);
-        return '<div class="stat">' +
+        return '<div class="stat p-' + p + '">' +
           '<span class="pb p-' + p + '">' + p + '</span>' +
           '<div class="sbar"><i style="width:' + pct + '%"></i></div>' +
           '<input type="number" class="scin" data-pos="' + p + '" min="1" max="10" step="0.5" inputmode="decimal" aria-label="' + escapeHtml(m.name) + ' ' + POS_KR[p] + ' 점수" value="' + (has ? escapeHtml(String(v)) : '') + '">' +
