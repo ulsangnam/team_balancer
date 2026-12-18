@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>bench: vanilla vs react (tai)</title>
+<style>body{font:12px monospace;margin:8px}iframe{position:absolute;left:-9999px;width:390px;height:844px;border:0}</style>
+</head><body>
+<pre id="out">running</pre>
+<script>
+(function(){
+  var SHA = '9d972c8d040e5afd19760926de25b5f62dcc683d';
+  var HP = 'https://htmlpreview.github.io/?https://github.com/ulsangnam/team_balancer/blob/' + SHA + '/';
+  var targets = { react: HP + 'react.html', vanilla: HP + 'index.html' };
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function runOne(app, iter){
+    var url = targets[app] + '?bench=' + iter + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    var f = document.createElement('iframe');
+    f.style.cssText = 'position:absolute;left:-9999px;width:390px;height:844px;border:0';
+    var t0 = performance.now();
+    var onloadMs = null;
+    var loaded = new Promise(function(res){ f.onload = function(){ onloadMs = performance.now() - t0; res(); }; });
+    f.src = url;
+    document.body.appendChild(f);
+    return (async function(){
+      var readyMs = null;
+      while (performance.now() - t0 < 15000) {
+        try {
+          var d = f.contentDocument;
+          if (d && d.getElementById('btnRun')) { readyMs = performance.now() - t0; break; }
+        } catch (e) {}
+        await sleep(5);
+      }
+      await loaded;
+      var extra = {};
+      try {
+        var w = f.contentWindow;
+        var t = w.performance.timing;
+        extra = {
+          innerDcl: t.domContentLoadedEventEnd - t.navigationStart,
+          innerLoad: t.loadEventEnd - t.navigationStart,
+          domNodes: f.contentDocument.getElementsByTagName('*').length,
+          resources: w.performance.getEntriesByType('resource').map(function(r){ return { type: r.initiatorType, dur: Math.round(r.duration), size: r.transferSize }; })
+        };
+      } catch (e) { extra = { err: String(e) }; }
+      f.remove();
+      await sleep(150);
+      return Object.assign({ app: app, iter: iter, readyMs: readyMs == null ? null : Math.round(readyMs), onloadMs: onloadMs == null ? null : Math.round(onloadMs) }, extra);
+    })();
+  }
+  (async function(){
+    var out = [];
+    for (var i = 1; i <= 3; i++) {
+      var order = i % 2 ? ['react', 'vanilla'] : ['vanilla', 'react'];
+      for (var k = 0; k < order.length; k++) {
+        var r = await runOne(order[k], i);
+        r.resources = (r.resources || []).map(function(x){ return x; });
+        out.push(r);
+        document.getElementById('out').textContent = JSON.stringify(out, null, 1);
+      }
+    }
+    document.title = 'BENCH DONE';
+    document.getElementById('out').textContent = JSON.stringify(out, null, 1);
+  })();
+})();
+</script>
+</body></html>
