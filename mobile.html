@@ -141,8 +141,9 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 
 .chiphead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 .chlab{font-size:11.5px;font-weight:600;color:var(--mut)}
+.prefw{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--mut)}
 .prefsel{
-  height:44px;max-width:120px;padding:0 8px;
+  height:44px;max-width:100px;padding:0 6px;
   border:1px solid var(--line);border-radius:4px;background:#FFFFFF;
   color:var(--ink2);font-size:14px;font-weight:600;
 }
@@ -1013,10 +1014,10 @@ var DEMO_TEXT = [
     }
     var pref = '';
     if (poss.length) {
-      pref = '<select class="prefsel" aria-label="' + esc(m.name) + ' 선호 포지션">' +
-        '<option value="">선호 없음</option>' +
+      pref = '<label class="prefw"><span>선호</span><select class="prefsel" aria-label="' + esc(m.name) + ' 선호 포지션">' +
+        '<option value="">없음</option>' +
         poss.map(function (p) { return '<option value="' + p + '"' + (m.pref === p ? ' selected' : '') + '>' + POS_KR[p] + '</option>'; }).join('') +
-      '</select>';
+      '</select></label>';
     }
     var chips = POSITIONS.map(function (p) {
       var on = poss.indexOf(p) >= 0;
