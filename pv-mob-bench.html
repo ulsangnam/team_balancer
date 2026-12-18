@@ -5,7 +5,7 @@
 <pre id="out">running</pre>
 <script>
 (async function(){
-  var SHA = '7305c28772dbc7a7ef7c1297a078febac01c17c3';
+  var SHA = '05465afe4375f1a50ba4171c444a7a0335ebfad5';
   var HP = 'https://htmlpreview.github.io/?https://github.com/ulsangnam/team_balancer/blob/' + SHA + '/';
   var out = {};
   function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
@@ -65,9 +65,16 @@
     }
     var chipEl = d.querySelector('.mcard .chip');
     var chipDim = chipEl ? (function(){ var r = chipEl.getBoundingClientRect(); return {w: Math.round(r.width*10)/10, h: Math.round(r.height*10)/10}; })() : null;
-    var run = d.querySelector('#btnRun'); run.click(); taps++; await sleep(800);
+    var t0 = w.performance.now();
+    d.querySelector('#btnRun').click(); taps++;
+    var tClick = w.performance.now() - t0;
+    // React 상태 반영(비동기) 완료까지
+    var waited = 0;
+    while (!d.querySelector('.vsboard') && waited < 2000) { await sleep(10); waited += 10; }
+    var tTotal = w.performance.now() - t0;
     var msgEl = d.querySelector('#runMsg');
     return { taps: taps, msg: msgEl ? msgEl.textContent : null, hasBoard: !!d.querySelector('.vsboard'),
+      runClickMs: Math.round(tClick*10)/10, runVisibleMs: Math.round(tTotal*10)/10,
       tabs: Array.from(d.querySelectorAll('.ctab')).map(function(b){ return b.textContent; }),
       totals: Array.from(d.querySelectorAll('.vtotal')).map(function(e){ return e.textContent; }),
       chip: chipDim, members: d.querySelectorAll('.mcard').length,
@@ -91,13 +98,18 @@
     var pasteBox = d.querySelector('#pasteBox');
     pasteBox.focus();
     var taps = 1;
+    var t0 = w.performance.now();
     setNativeTA(pasteBox, w.DEMO_TEXT); taps++;
-    await sleep(200);
+    var tParseRender = w.performance.now() - t0;   // input 이벤트 처리(파싱+카드 렌더+저장) 동기 완료까지
+    await sleep(120);
     out.mobilePaste390 = {
       tapsToFill: taps,
+      parseRenderMs: Math.round(tParseRender*10)/10,
       status: d.querySelector('#pasteStatus').textContent,
       issues: d.querySelectorAll('#pasteIssues li').length,
-      members: d.querySelectorAll('.mcard').length
+      members: d.querySelectorAll('.mcard').length,
+      formatHelp: d.querySelector('.paste-help').innerText.replace(/\s+/g, ' ').trim(),
+      viewportMeta: d.querySelector('meta[name=viewport]').content
     };
     w.scrollTo({top:0,left:0,behavior:'instant'}); await sleep(60);
     var doc = d.documentElement;
@@ -110,6 +122,7 @@
     var lastCardBottom = lastCard.getBoundingClientRect().bottom + w.scrollY;
     var bar = d.querySelector('#actionbar');
     var barRect = bar.getBoundingClientRect();
+    var barCS = w.getComputedStyle(bar);
     var wrapPad = parseFloat(w.getComputedStyle(d.querySelector('.wrap')).paddingBottom);
     var chipRect = d.querySelector('.pchip').getBoundingClientRect();
     var scoreRect = d.querySelector('.scin').getBoundingClientRect();
@@ -118,15 +131,20 @@
     var delRect = d.querySelector('.del').getBoundingClientRect();
     w.scrollTo({top: doc.scrollHeight, left: 0, behavior: 'instant'}); await sleep(90);
     var atEnd = {
-      scrollY: w.scrollY, maxScroll: doc.scrollHeight - w.innerHeight,
+      scrollY: Math.round(w.scrollY), maxScroll: Math.round(doc.scrollHeight - w.innerHeight),
       barTop: Math.round(bar.getBoundingClientRect().top),
       lastChipBottom: Math.round(lastChip.getBoundingClientRect().bottom),
       lastCardBottom: Math.round(lastCard.getBoundingClientRect().bottom),
       footBottom: Math.round(d.querySelector('.foot').getBoundingClientRect().bottom)
     };
+    w.scrollTo({top:0,left:0,behavior:'instant'}); await sleep(50);
+    var tr0 = w.performance.now();
     d.querySelector('#btnRun').click(); taps++;
+    var tRun = w.performance.now() - tr0;
     await sleep(1500);
     out.mobilePaste390.tapsTotal = taps;
+    out.mobilePaste390.runMs = Math.round(tRun*10)/10;
+    out.mobilePaste390.pasteToResultMs = Math.round((tParseRender + tRun)*10)/10;
     out.mobilePaste390.msg = d.querySelector('#runMsg').textContent;
     out.mobilePaste390.tabs = Array.from(d.querySelectorAll('.ctab')).map(function(b){ return b.textContent; });
     out.mobilePaste390.totals = Array.from(d.querySelectorAll('.vtotal')).map(function(e){ return e.textContent; });
@@ -140,6 +158,8 @@
       lastCardBottom: Math.round(lastCardBottom), lastChipBottom: Math.round(lastChipBottom),
       gapChipToResult: Math.round(matchTop - lastChipBottom),
       barH: Math.round(barRect.height), wrapPadBottom: wrapPad, padMinusBar: Math.round(wrapPad - barRect.height),
+      barPadBottomComputed: barCS.paddingBottom, barPadTopComputed: barCS.paddingTop,
+      hasVisualViewport: !!w.visualViewport,
       atMaxScroll: atEnd
     };
     out.mobilePaste390.controls = {
@@ -149,9 +169,38 @@
       name: {w: Math.round(mnameRect.width), h: Math.round(mnameRect.height)},
       del: {w: Math.round(delRect.width), h: Math.round(delRect.height)}
     };
-    w.scrollTo({top:0,left:0,behavior:'instant'}); await sleep(60);
+
+    // ---- 파싱 오류 → 고쳐 재제출 과정 검증 ----
+    var bad = ['김탑 탑 6','이정글 정글 12','탑 6','박미드 미드 6.3','최원딜 8','정서폿 서폿'].join('\n');
+    w.scrollTo({top:0,left:0,behavior:'instant'}); await sleep(50);
+    setNativeTA(pasteBox, bad); await sleep(120);
+    var ef1 = {
+      status: d.querySelector('#pasteStatus').textContent,
+      issuesShown: !d.querySelector('#pasteIssues').hidden,
+      issuesCount: d.querySelectorAll('#pasteIssues li').length,
+      issues: Array.from(d.querySelectorAll('#pasteIssues li')).map(function(li){ return li.textContent; }),
+      members: d.querySelectorAll('.mcard').length
+    };
+    setNativeTA(pasteBox, w.DEMO_TEXT); await sleep(120);
+    var ef2 = {
+      status: d.querySelector('#pasteStatus').textContent,
+      issuesHidden: d.querySelector('#pasteIssues').hidden,
+      issuesCount: d.querySelectorAll('#pasteIssues li').length,
+      members: d.querySelectorAll('.mcard').length,
+      counts: {blank: 0}
+    };
+    var tr1 = w.performance.now();
+    d.querySelector('#btnRun').click(); await sleep(900);
+    var tRun2 = w.performance.now() - tr1;
+    var ef3 = { msg: d.querySelector('#runMsg').textContent, hasBoard: !!d.querySelector('.vsboard'),
+      tabs: Array.from(d.querySelectorAll('.ctab')).map(function(b){ return b.textContent; }),
+      runMs: Math.round(tRun2*10)/10 };
+    out.errorFixFlow = { badInput: bad, step1_beforeFix: ef1, step2_afterFix: ef2, step3_result: ef3 };
+
+    // ---- 예시 채우기 경로 탭 수 ----
+    w.scrollTo({top:0,left:0,behavior:'instant'}); await sleep(50);
     w.confirm = function(){ return true; };
-    d.querySelector('#btnDemo').click(); var t2 = 1; await sleep(250);
+    d.querySelector('#btnDemo').click(); var t2 = 1; await sleep(200);
     d.querySelector('#btnRun').click(); t2++; await sleep(400);
     out.mobileDemo390 = { taps: t2, status: d.querySelector('#pasteStatus').textContent, members: d.querySelectorAll('.mcard').length };
   } catch(e) { out.mobile390Err = String(e) + ' | ' + (e && e.stack || ''); }
@@ -162,6 +211,7 @@
   try {
     var d3 = fm360.contentDocument, w3 = fm360.contentWindow;
     var pb3 = d3.querySelector('#pasteBox'); pb3.focus();
+    var p0 = w3.performance.now();
     setNativeTA(pb3, w3.DEMO_TEXT); await sleep(250);
     w3.scrollTo({top:0,left:0,behavior:'instant'}); await sleep(60);
     var doc3 = d3.documentElement;
@@ -173,11 +223,13 @@
     var wrapPad3 = parseFloat(w3.getComputedStyle(d3.querySelector('.wrap')).paddingBottom);
     var chip3 = d3.querySelector('.pchip').getBoundingClientRect();
     w3.scrollTo({top: doc3.scrollHeight, left: 0, behavior: 'instant'}); await sleep(90);
-    var end3 = { scrollY: w3.scrollY, maxScroll: doc3.scrollHeight - w3.innerHeight,
+    var end3 = { scrollY: Math.round(w3.scrollY), maxScroll: Math.round(doc3.scrollHeight - w3.innerHeight),
       barTop: Math.round(d3.querySelector('#actionbar').getBoundingClientRect().top),
       lastChipBottom: Math.round(lc3.querySelector('.pchips').getBoundingClientRect().bottom),
       lastCardBottom: Math.round(lc3.getBoundingClientRect().bottom),
       footBottom: Math.round(d3.querySelector('.foot').getBoundingClientRect().bottom) };
+    w3.scrollTo({top:0,left:0,behavior:'instant'}); await sleep(40);
+    var tr3 = w3.performance.now();
     d3.querySelector('#btnRun').click(); await sleep(1500);
     out.mobile360 = {
       status: d3.querySelector('#pasteStatus').textContent,
