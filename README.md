@@ -22,7 +22,7 @@
 - 코어: `src/core.js`(126분할+DP, `lorb1.`/`lorb1u.` 코덱, `localStorage` `lorb.v1`, 회귀 4케이스)를 바꾸지 않고 그대로 사용, 회귀 4케이스·코덱·상호 링크 호환(바닐라↔React)·360px 긴 이름(13~14자) 넘침 0 모두 통과.
 - 디자인(탈AI): 그라데이션·글로우·큰 그림자·영문 장식 배지(`MATCH DAY`·`TEAM BALANCE`·`01/02/03` 번호 박스)·lucide 아이콘을 모두 걷어내고, 흰 바탕(`#FFFFFF`) + 연회색(`#F8FAFC`) + 1px 보더(`#E2E8F0`)의 평평한 실무 툴 스타일. 모서리 4~8px, 색은 A팀 `#2563EB` / B팀 `#E11D48` / 중립 회색(`#0F172A`·`#64748B`) 단색만 사용, 포지션 태그는 아이콘 없는 회색 텍스트 칩, 문구는 한국어 평문(명단 입력 · 팀 결과 · A팀 vs B팀).
 - 대전기록 스키마(화면은 아직 단순 유지, 필드만 확정): 상태의 `matches`에 `{id, date(경기 날짜), winner('blue'|'red'|null 승패), teams:{blue,red:[{memberId,name,position,score}]}(양 팀 멤버·각자 포지션), createdAt}`. 기존 상태에 `matches`가 없어도 로드 시 `[]`로 안전 확장, 공유 링크 `g`로도 전달·정규화. 서버가 없어 기록은 기기·공유 링크 범위에만 묶임.
-- 크기: `index.html` 54,373 B(gzip 15,856 B) vs `react.html` 262,976 B(gzip-9 81,284 B), 둘 다 외부 요청 0.
+- 크기: `index.html` 54,373 B(gzip 15,856 B) vs `react.html` 262,915 B(gzip-9 81,265 B), 둘 다 외부 요청 0.
 - 첫 화면(htmlpreview 경유 390×844, 원격 Chrome 교차 측정): 아래 검증 기록 참조.
 - 빌드: `vite-plugin-singlefile`. 소스·테스트·검증 기록은 워크스페이스 `handoffs/🧹-내전-밸런서-탈ai-톤조정/react-app/` (이 저장소에는 빌드 산출물만 둠).
 - GitHub Pages는 아직 꺼져 있음(Settings→Pages→main /(root)를 켜면 `https://ulsangnam.github.io/team_balancer/`에서 index.html·react.html 직접 열림).
