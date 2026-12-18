@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>mob-reset</title></head>
+<body><pre id="out">resetting</pre>
+<script>
+try {
+  ['lorb.v1','lorb.backup.v1','lorb.meta'].forEach(function(k){ localStorage.removeItem(k); });
+  document.getElementById('out').textContent = 'cleared lorb.* (same htmlpreview origin)';
+} catch (e) { document.getElementById('out').textContent = 'err: ' + e.message; }
+</script></body></html>
