@@ -182,16 +182,20 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 /* ---------- 팀 결과 ---------- */
 .tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .ctab{
-  display:inline-flex;flex:1 1 0;min-width:0;align-items:center;justify-content:center;gap:4px;
-  min-height:44px;padding:0 8px;margin-bottom:-1px;
+  display:inline-flex;flex-direction:column;flex:1 1 0;min-width:0;align-items:center;justify-content:center;gap:1px;
+  min-height:44px;padding:4px 6px;margin-bottom:-1px;line-height:1.2;
   border:none;border-bottom:2px solid transparent;border-radius:0;background:transparent;
   color:var(--mut);font-size:13px;font-weight:600;white-space:nowrap;
 }
+.ctab-top{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0}
+.ctab-sw{display:inline-block;padding:0 3px;border:1px solid #FDE68A;border-radius:2px;background:#FFFBEB;color:#92400E;font-size:9.5px;font-weight:700;line-height:1.35}
 .ctab-active{color:var(--ink);font-weight:700;border-bottom-color:var(--blue)}
 .ctab-badge{font-size:11px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
 .ctab-active .ctab-badge{color:var(--blue);font-weight:700}
 @media (max-width:380px){
-  .ctab{padding:0 4px;gap:3px;font-size:12.5px}
+  .ctab{padding:4px 4px;gap:1px;font-size:12.5px}
+  .ctab-top{gap:3px}
+  .ctab-sw{font-size:9px;padding:0 2px}
   .ctab-badge{font-size:10.5px}
 }
 
@@ -239,7 +243,11 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .lane.can{border-color:#94A3B8;border-style:dashed;background:var(--soft)}
 .lane.can:hover{background:var(--blue-t);border-color:var(--blue);border-style:solid}
 .lane.can:active{background:var(--line2)}
-.lname{min-width:0;flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+.lcol{min-width:0;flex:1 1 0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.lane-r .lcol{align-items:flex-end}
+.lname{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+.lwarn{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px;border:1px solid #FDE68A;border-radius:2px;background:#FFFBEB;color:#92400E;font-size:9.5px;font-weight:700;line-height:1.35}
+@media (max-width:380px){.lwarn{font-size:9px;padding:0 2px}}
 .lscore{flex:none;font-size:13px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
 .lscore.fb{color:#B45309;font-weight:700}
 .lscorecol{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.05}
@@ -268,6 +276,7 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .swapbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:6px}
 .sbtn{min-height:44px;padding:0 10px;border-radius:4px;font-size:12.5px}
 .fbfoot{margin-top:8px;border:1px solid #FDE68A;border-radius:4px;background:#FFFBEB;padding:6px 8px;font-size:11px;line-height:1.45;color:#92400E}
+.fbfoot + .fbfoot{margin-top:4px}
 
 /* ---------- 링크 공유 ---------- */
 .share-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
@@ -1049,15 +1058,21 @@ function sameAssign(a, b) {
     return !!(x && y && x[0] === y[0] && x[1] === y[1]);
   });
 }
+/* 자리 점수 — 두 가지를 분리한다.
+ *  - missing: 그 포지션의 점수 자체가 없음 → '- 미등록', 팀 합계에서 제외(합계 불완전)
+ *  - notPossible: 선수의 가능 포지션(possible) 목록에 없는 자리 → '가능 포지션 아님' 경고 배지
+ * 점수가 있으면 가능 포지션 목록에 없더라도 그 점수로 계산하고 경고 배지로 알린다. */
 function slotScore(member, pos) {
   var m = member || {};
   var poss = m.possible || [];
   var scores = m.scores || {};
   var v = scores[pos];
-  if (poss.indexOf(pos) >= 0 && v != null && v !== '' && isFinite(Number(v))) {
-    return { score: Number(v), missing: false };
-  }
-  return { score: null, missing: true };   // 미등록 포지션 — 점수 없음(합계 제외)
+  var hasScore = v != null && v !== '' && isFinite(Number(v));
+  return {
+    score: hasScore ? Number(v) : null,
+    missing: !hasScore,
+    notPossible: poss.indexOf(pos) < 0
+  };
 }
 function computeBoardTotals(assign, members) {
   var ta = 0, tb = 0, ca = 0, cb = 0;
@@ -1153,6 +1168,7 @@ function boardLanes(board, members) {
     return {
       pos: pos, aIdx: a[0], bIdx: a[1], aName: bm.name, bName: rm.name,
       aScore: bs.score, bScore: rs.score, aMissing: bs.missing, bMissing: rs.missing,
+      aNotPoss: bs.notPossible, bNotPoss: rs.notPossible,
       aWin: both && bs.score > rs.score, bWin: both && rs.score > bs.score
     };
   }).filter(Boolean);
@@ -1160,11 +1176,71 @@ function boardLanes(board, members) {
 /* 공유 링크(lorb1. 의 선택 필드 x)에 교체된 배정을 함께 담는다.
  * { i: 후보 인덱스, b: [[A인덱스, B인덱스] x5] } — 인덱스는 출전 10명(active) 배열 기준.
  * lorb1. 코덱의 다른 필드(v·p·m·g·s·t)는 그대로고, 예전 디코더는 모르는 필드 x를 무시한다. */
+function boardSwapped(board) {
+  return !!(board && board.assign && board.orig && !sameAssign(board.assign, board.orig));
+}
 function encodeBoardShare(board, idx) {
-  if (!board || !board.prev) return null;
+  if (!board || !boardSwapped(board)) return null;   // 자동 배정 그대로면 x 없음
   var ok = POSITIONS.every(function (p) { return board.assign && board.assign[p]; });
   if (!ok) return null;
   return { i: idx, b: POSITIONS.map(function (p) { return [board.assign[p][0], board.assign[p][1]]; }) };
+}
+/* 후보 탭 목록 — 후보 1·2·3은 picked 순서 그대로 고정(점수차가 바뀌어도 재정렬하지 않는다).
+ * swapped=true면 그 후보 탭에 '교체됨' 표시, incomplete면 '차이 N*' 참고 표시. */
+function candidateTabs(lastView) {
+  if (!lastView || !lastView.picked) return [];
+  return lastView.picked.map(function (r, i) {
+    var bd = lastView.boards && lastView.boards[i];
+    var d = bd ? bd.diff : r.diff;
+    var inc = !!(bd && (bd.ca < POSITIONS.length || bd.cb < POSITIONS.length));
+    return { i: i, label: '후보 ' + (i + 1), diff: d, incomplete: inc, swapped: boardSwapped(bd) };
+  });
+}
+/* 후보 탭 전환 — 다른 후보로 넘어가면 선택 상태(pick)를 즉시 지운다(후보 간 선택 누수 방지). */
+function selectCandidate(lastView, pick, i) {
+  if (!lastView || !lastView.picked || !lastView.picked[i]) return { ok: false, pick: pick };
+  var changed = i !== lastView.idx;
+  if (changed) {
+    lastView.idx = i;
+    pick = null;
+  }
+  return { ok: true, changed: changed, pick: pick };
+}
+/* 공유 링크(lorb1. x)로 열린 보드 — 자동 배정 후보 3개는 순서 그대로 두고 parsed.i 후보에만 공유된 교체 배정을 덮어쓴다.
+ * fromShare=true: 버튼 라벨은 '되돌리기' 대신 '원래 배정 보기'(↔ '교체 배정 보기')를 쓴다. */
+function lastFromShared(parsed, picked, active) {
+  if (!parsed || !picked || !picked.length) return null;
+  var boards = picked.map(function (r) { return boardFromResult(r, active); });
+  var idx = Math.min(Math.max(0, parsed.i | 0), boards.length - 1);
+  var bd = boards[idx];
+  bd.assign = cloneAssign(parsed.assign);
+  syncBoard(bd, active);
+  if (sameAssign(bd.assign, bd.orig)) {
+    bd.prev = null; bd.fromShare = false; bd.sharedAssign = null;
+  } else {
+    bd.prev = cloneAssign(bd.orig);     // 원래 자동 배정 ↔ 공유된 교체 배정 토글
+    bd.fromShare = true;
+    bd.sharedAssign = cloneAssign(parsed.assign);
+  }
+  return { last: { picked: picked, members: active, idx: idx, boards: boards }, board: bd };
+}
+/* 공유 링크로 열린 화면의 보기 전환 — 표시 중인 배정과 원래 자동 배정을 맞바꾼다(보기만, 원본 보존). */
+function toggleShareView(board, members) {
+  if (!board || !board.fromShare || !board.prev) return null;
+  var before = board.diff;
+  var cur = cloneAssign(board.assign);
+  board.assign = board.prev;
+  board.prev = cur;
+  syncBoard(board, members);
+  return { ok: true, before: before, after: board.diff, showingOrig: sameAssign(board.assign, board.orig) };
+}
+/* 버튼 목록 — 공유 링크로 열린 화면은 '되돌리기' 대신 '원래 배정 보기'(원래 자동 배정을 보고 있으면 '교체 배정 보기'). */
+function swapButtons(board) {
+  if (!board || !board.prev) return [];
+  if (board.fromShare) {
+    return [{ id: 'btnUndo', label: sameAssign(board.assign, board.orig) ? '교체 배정 보기' : '원래 배정 보기' }];
+  }
+  return [{ id: 'btnUndo', label: '되돌리기' }, { id: 'btnReset', label: '원래 배정으로' }];
 }
 function parseBoardShare(x, active) {
   if (!x || !Array.isArray(x.b) || x.b.length !== POSITIONS.length) return null;
@@ -1491,29 +1567,30 @@ function parseBoardShare(x, active) {
     '</div>';
   }
   function tabsHtml() {
+    // 후보 1·2·3은 원래 순서(picked[0..2]) 그대로 — 점수차가 바뀌어도 재정렬하지 않는다.
     return '<div class="tabs" role="tablist" aria-label="팀 후보">' +
-      last.picked.map(function (r, i) {
-        var bd = last.boards[i];
-        var d = bd ? bd.diff : r.diff;
-        var inc = !!(bd && (bd.ca < 5 || bd.cb < 5));
+      candidateTabs(last).map(function (t) {
+        var i = t.i;
         return '<button type="button" role="tab" data-cand="' + i + '" aria-selected="' + (i === last.idx ? 'true' : 'false') + '" class="ctab' + (i === last.idx ? ' ctab-active' : '') + '">' +
-          '<span>후보 ' + (i + 1) + '</span><span class="ctab-badge"' + (inc ? ' title="합계 불완전(미등록 포지션 포함) — 참고용"' : '') + '>차이 ' + d.toFixed(1) + (inc ? '*' : '') + '</span></button>';
+          '<span class="ctab-top"><span>후보 ' + (i + 1) + '</span>' + (t.swapped ? '<span class="ctab-sw" title="선수 자리가 바뀐 후보">교체됨</span>' : '') + '</span>' +
+          '<span class="ctab-badge"' + (t.incomplete ? ' title="합계 불완전(미등록 포지션 포함) — 참고용"' : '') + '>차이 ' + t.diff.toFixed(1) + (t.incomplete ? '*' : '') + '</span></button>';
       }).join('') +
     '</div>';
   }
   function clampPct(v) { return Math.max(0, Math.min(100, v * 10)); }
   function teamKr(team) { return team === 0 ? 'A팀' : 'B팀'; }
   function slotKr(s) { return teamKr(s.team) + ' ' + POS_KR[s.pos]; }
-  function laneBtnHtml(team, pos, name, sc, missing, win) {
+  function laneBtnHtml(team, pos, name, sc, missing, notPoss, win) {
     var sel = !!(pick && pick.team === team && pick.pos === pos);
     var cls = 'lane ' + (team === 0 ? 'lane-b' : 'lane-r') + (win ? ' win' : '') + (sel ? ' sel' : '') + (pick && !sel ? ' can' : '');
     var scHtml = missing
       ? '<span class="lscorecol"><span class="lscore fb" title="미등록 포지션 — 점수 없음(팀 합계에서 제외)">-</span><span class="lsub">미등록</span></span>'
       : '<span class="lscore">' + sc.toFixed(1) + '</span>';
     var tip = teamKr(team) + ' ' + POS_KR[pos] + ' ' + (name || '') + ' ' + (missing ? '점수 없음(미등록 포지션, 합계 제외)' : sc.toFixed(1)) +
+      (notPoss ? ' · 가능 포지션 아님' : '') +
       (sel ? ' — 선택됨' : (pick ? ' — 누르면 두 선수의 자리가 바뀜' : ' — 눌러서 선택'));
     return '<button type="button" class="' + cls + '" data-team="' + team + '" data-pos="' + pos + '" aria-pressed="' + (sel ? 'true' : 'false') + '" aria-label="' + esc(tip) + '" title="' + esc(tip) + '">' +
-      '<span class="lname">' + esc(name) + '</span>' + scHtml +
+      '<span class="lcol"><span class="lname">' + esc(name) + '</span>' + (notPoss ? '<span class="lwarn">가능 포지션 아님</span>' : '') + '</span>' + scHtml +
       '<span class="lbar"><i style="width:' + (missing ? 0 : clampPct(sc)) + '%"></i></span>' +
     '</button>';
   }
@@ -1523,18 +1600,18 @@ function parseBoardShare(x, active) {
       var pm = members[board.assign[pick.pos][pick.team]];
       var ps = slotScore(pm, pick.pos);
       html += '<div class="swaphint pick" role="status">' +
-        '<span class="sh-txt"><b>' + slotKr(pick) + ' ' + esc(pm.name) + ' ' + (ps.missing ? '점수 없음' : ps.score.toFixed(1)) + '</b> 선택 — 바꿀 상대 선수를 선택하세요</span>' +
+        '<span class="sh-txt"><b>' + slotKr(pick) + ' ' + esc(pm.name) + ' ' + (ps.missing ? '점수 없음' : ps.score.toFixed(1)) + '</b>' + (ps.notPossible ? ' · 가능 포지션 아님' : '') + ' 선택 — 바꿀 상대 선수를 선택하세요</span>' +
         '<button type="button" id="btnSwapCancel" class="btn sbtn">취소</button></div>';
     } else if (board.lastMsg) {
       html += '<div class="swaphint ' + (board.lastMsg.kind === 'warn' ? 'warn' : 'ok') + '" role="status"><span class="sh-txt">' + esc(board.lastMsg.text) + '</span></div>';
     } else {
       html += '<div class="swaphint idle">선수를 한 명 누른 뒤 다른 선수를 누르면 두 선수의 자리(팀·포지션)가 맞바뀝니다. 같은 팀·다른 팀·다른 포지션 모두 가능.</div>';
     }
-    if (board.prev) {
-      html += '<div class="swapbtns">' +
-        '<button type="button" id="btnUndo" class="btn sbtn">되돌리기</button>' +
-        '<button type="button" id="btnReset" class="btn sbtn">원래 배정으로</button>' +
-      '</div>';
+    var btns = swapButtons(board);
+    if (btns.length) {
+      html += '<div class="swapbtns">' + btns.map(function (b) {
+        return '<button type="button" id="' + b.id + '" class="btn sbtn">' + b.label + '</button>';
+      }).join('') + '</div>';
     }
     return '<div class="swapbox">' + html + '</div>';
   }
@@ -1544,11 +1621,12 @@ function parseBoardShare(x, active) {
     var ca = st.ca, cb = st.cb, inc = st.incomplete;
     var laneData = boardLanes(board, members);
     var anyMissing = laneData.some(function (l) { return l.aMissing || l.bMissing; });
+    var anyNotPoss = laneData.some(function (l) { return l.aNotPoss || l.bNotPoss; });
     var lanes = laneData.map(function (l) {
       return '<div class="lane-row">' +
-        laneBtnHtml(0, l.pos, l.aName, l.aScore, l.aMissing, l.aWin) +
+        laneBtnHtml(0, l.pos, l.aName, l.aScore, l.aMissing, l.aNotPoss, l.aWin) +
         '<div class="lpos"><span class="ptag">' + POS_KR[l.pos] + '</span></div>' +
-        laneBtnHtml(1, l.pos, l.bName, l.bScore, l.bMissing, l.bWin) +
+        laneBtnHtml(1, l.pos, l.bName, l.bScore, l.bMissing, l.bNotPoss, l.bWin) +
       '</div>';
     }).join('');
     var subA = ca === 5 ? '5명' : ca + '명 기준';
@@ -1571,6 +1649,7 @@ function parseBoardShare(x, active) {
       swapBoxHtml(board, members) +
       '<div class="lanes">' + lanes + '</div>' +
       (anyMissing ? '<div class="fbfoot">* 미등록 포지션은 점수 없음(-)으로 표시하고 팀 합계에서 제외했어요 — A팀 ' + ca + '명 · B팀 ' + cb + '명 기준. 합계 불완전(미등록 포지션 포함)이라 밸런스 %는 계산 보류예요.</div>' : '') +
+      (anyNotPoss ? '<div class="fbfoot npfoot">† 가능 포지션 아님 — 선수의 가능 포지션 목록에 없는 자리로 교체된 자리예요. 점수가 있으면 그 자리 점수로 계산하고, 점수도 없으면 합계에서 제외해요.</div>' : '') +
       '<div class="vsfoot">점수차 최소 + 0.5 이내 · 후보끼리 최소 2명 다름</div>' +
     '</div>';
   }
@@ -1622,6 +1701,17 @@ function parseBoardShare(x, active) {
   $('#btnRun').addEventListener('click', run);
   function undoSwapView() {
     var board = last.boards[last.idx]; if (!board) return;
+    if (board.fromShare && board.prev) {
+      // 공유 링크로 열린 화면 — '되돌리기' 대신 '원래 배정 보기' ↔ '교체 배정 보기'(보기 전환, 원본 보존)
+      var t = toggleShareView(board, last.members); if (!t) return;
+      pick = null;
+      var inc = board.ca < POSITIONS.length || board.cb < POSITIONS.length;
+      board.lastMsg = t.showingOrig
+        ? { kind: 'ok', text: '원래 자동 배정을 보고 있어요 — 점수차 ' + t.after.toFixed(1) + (inc ? ' (참고) · 합계 불완전(미등록 포지션 포함)' : '') }
+        : { kind: inc ? 'warn' : 'ok', text: '공유 링크의 교체된 배정을 보고 있어요 — 점수차 ' + t.after.toFixed(1) + (inc ? ' (참고) · 합계 불완전(미등록 포지션 포함) — 밸런스 계산 보류' : '') };
+      renderResultView();
+      return;
+    }
     var r = swapUndo(board, last.members); if (!r) return;
     pick = null;
     board.lastMsg = { kind: 'ok', text: '되돌렸어요 — 점수차 ' + r.before.toFixed(1) + ' → ' + r.after.toFixed(1) + (r.atOrig ? ' (원래 자동 배정)' : '') };
@@ -1651,14 +1741,18 @@ function parseBoardShare(x, active) {
     pick = null;
     var r = swapApply(board, last.members, s1, s2);
     if (!r) { renderResultView(); return; }
+    if (board.fromShare) board.fromShare = false;   // 내가 바꾼 배정부터는 평소 '되돌리기'/'원래 배정으로'
     var m1 = last.members[r.p1], m2 = last.members[r.p2];
-    var miss = [];
+    var miss = [], np = [];
     if (r.p1Score.missing) miss.push(m1.name + '→' + POS_KR[s2.pos] + ' 미등록');
     if (r.p2Score.missing) miss.push(m2.name + '→' + POS_KR[s1.pos] + ' 미등록');
+    if (r.p1Score.notPossible) np.push(m1.name + '→' + POS_KR[s2.pos]);
+    if (r.p2Score.notPossible) np.push(m2.name + '→' + POS_KR[s1.pos]);
     var incNow = board.ca < 5 || board.cb < 5;
-    board.lastMsg = { kind: miss.length ? 'warn' : 'ok',
+    board.lastMsg = { kind: (miss.length || np.length) ? 'warn' : 'ok',
       text: '자리 바뀜 — ' + m1.name + '(' + slotKr(s1) + ') ↔ ' + m2.name + '(' + slotKr(s2) + ')' +
         (miss.length ? ' · 점수 없음: ' + miss.join(', ') + ' (합계 제외)' : '') +
+        (np.length ? ' · 가능 포지션 아님: ' + np.join(', ') : '') +
         (incNow ? ' · 합계 불완전(밸런스 계산 보류)' : '') +
         ' · 점수차 ' + r.before.toFixed(1) + ' → ' + r.after.toFixed(1) + (incNow ? ' (참고)' : '') };
     renderResultView();
@@ -1668,10 +1762,9 @@ function parseBoardShare(x, active) {
     if (!el || !el.closest) return;
     var tab = el.closest('.ctab');
     if (tab) {
-      var i = +tab.dataset.cand;
-      if (!last.picked[i]) return;
-      if (i !== last.idx) pick = null;
-      last.idx = i;
+      var sw = selectCandidate(last, pick, +tab.dataset.cand);
+      if (!sw.ok) return;
+      pick = sw.pick;   // 다른 후보 탭으로 넘어가면 즉시 null — 선택 상태(sel) 초기화
       renderResultView();
       return;
     }
@@ -1747,16 +1840,15 @@ function parseBoardShare(x, active) {
     if (!out.ok) return;
     var picked = pickDiverse(out.candidates, 3);
     if (!picked.length) return;
-    var boards = picked.map(function (r) { return boardFromResult(r, active); });
-    var idx = Math.min(parsed.i, boards.length - 1);
-    var bd = boards[idx];
-    bd.assign = cloneAssign(parsed.assign);
-    bd.prev = cloneAssign(bd.orig);
-    syncBoard(bd, active);
-    last = { picked: picked, members: active, idx: idx, boards: boards };
+    var built = lastFromShared(parsed, picked, active);
+    if (!built) return;
+    last = built.last;
+    var bd = built.board;
     pick = null;
     var incR = bd.ca < 5 || bd.cb < 5;
-    bd.lastMsg = { kind: incR ? 'warn' : 'ok', text: '공유 링크의 교체된 배정을 불러왔어요 — 점수차 ' + bd.diff.toFixed(1) + (incR ? ' (참고) · 합계 불완전(미등록 포지션 포함) — 밸런스 계산 보류' : '') };
+    bd.lastMsg = bd.fromShare
+      ? { kind: incR ? 'warn' : 'ok', text: '공유 링크의 교체된 배정을 불러왔어요 — 점수차 ' + bd.diff.toFixed(1) + (incR ? ' (참고) · 합계 불완전(미등록 포지션 포함) — 밸런스 계산 보류' : '') }
+      : null;
     var msg = $('#runMsg'); msg.hidden = true; msg.textContent = '';
     renderResultView();
     scrollToResult();
