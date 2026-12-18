@@ -237,7 +237,6 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .lname{min-width:0;flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
 .lscore{flex:none;font-size:13px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
 .lscore.fb{color:#B45309;font-weight:700}
-.lscore .fbstar{font-style:normal;margin-left:1px}
 .lscorecol{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.05}
 .lane-r .lscorecol{align-items:flex-start}
 .lsub{font-size:10px;font-weight:700;line-height:1.05;color:#B45309;white-space:nowrap}
@@ -258,6 +257,7 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .swaphint.idle{font-weight:500;color:var(--mut)}
 .swaphint.pick{border-color:#CBD5E1;background:#FFFFFF}
 .swaphint.ok{border-color:var(--blue-b);background:var(--blue-t);color:#1E3A8A}
+.swaphint.warn{border-color:#FDE68A;background:#FFFBEB;color:#92400E}
 .swaphint .sh-txt{flex:1 1 auto;min-width:0}
 .swaphint .sbtn{flex:none}
 .swapbtns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:6px}
@@ -388,7 +388,7 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
         </div>
         <textarea id="linkBox" class="linkbox" readonly placeholder="공유 링크를 만들면 여기에 표시됩니다" aria-label="공유 링크"></textarea>
         <div id="copyHint" class="copyhint"></div>
-        <p class="share-note">링크에는 명단과 점수·출전/결장(후보) 상태가 압축·인코딩돼 들어갑니다(암호화 아님 — 받는 사람은 복원 가능). 결과 화면에서 선수 자리를 바꿘 뒤 공유하면 그 교체된 배정도 함께 담깁니다. 이름을 숨기려면 ‘이름 가리기’를 켜세요.</p>
+        <p class="share-note">링크에는 명단과 점수·출전/결장(후보) 상태가 압축·인코딩돼 들어갑니다(암호화 아님 — 받는 사람은 복원 가능). 결과 화면에서 선수 자리를 바꾼 뒤 공유하면 그 교체된 배정도 함께 담깁니다. 이름을 숨기려면 ‘이름 가리기’를 켜세요.</p>
       </div>
     </section>
 
@@ -1031,11 +1031,18 @@ var DEMO_TEXT = [
 <script id="swap">
 /* 결과 보드의 배정(assign)은 { 포지션: [A팀 멤버 인덱스, B팀 멤버 인덱스] }.
  * 팀·포지션 구분 없이 두 선수의 자리를 통째로 맞바꾸는 무제약 1:1 교체다.
- * 교체된 포지션이 그 선수의 가능 포지션(점수 있음)이 아니면 0이 아니라 가진 점수 평균을 쓴다. */
+ * 교체 후 점수는 그 선수의 '새 포지션' 점수로 계산하고, 새 포지션에 점수가 없으면(미등록)
+ * 0이나 평균으로 대체하지 않고 '점수 없음(-)'으로 두어 팀 합계에서 제외한다. */
 function cloneAssign(assign) {
   var out = {};
   POSITIONS.forEach(function (p) { if (assign && assign[p]) out[p] = assign[p].slice(); });
   return out;
+}
+function sameAssign(a, b) {
+  return POSITIONS.every(function (p) {
+    var x = a && a[p], y = b && b[p];
+    return !!(x && y && x[0] === y[0] && x[1] === y[1]);
+  });
 }
 function slotScore(member, pos) {
   var m = member || {};
@@ -1043,33 +1050,25 @@ function slotScore(member, pos) {
   var scores = m.scores || {};
   var v = scores[pos];
   if (poss.indexOf(pos) >= 0 && v != null && v !== '' && isFinite(Number(v))) {
-    return { score: Number(v), fallback: false };
+    return { score: Number(v), missing: false };
   }
-  var sum = 0, cnt = 0;
-  var keys = poss.length ? poss : Object.keys(scores);
-  keys.forEach(function (p) {
-    var x = scores[p];
-    if (x != null && x !== '' && isFinite(Number(x))) { sum += Number(x); cnt++; }
-  });
-  var avg = cnt ? Math.round((sum / cnt) * 10) / 10 : 0;
-  return { score: avg, fallback: true };
+  return { score: null, missing: true };   // 미등록 포지션 — 점수 없음(합계 제외)
 }
 function computeBoardTotals(assign, members) {
-  var ta = 0, tb = 0;
+  var ta = 0, tb = 0, ca = 0, cb = 0;
   POSITIONS.forEach(function (pos) {
     var a = assign && assign[pos]; if (!a) return;
     var bm = members[a[0]], rm = members[a[1]];
-    if (!bm || !rm) return;
-    ta += slotScore(bm, pos).score;
-    tb += slotScore(rm, pos).score;
+    if (bm) { var bs = slotScore(bm, pos); if (!bs.missing) { ta += bs.score; ca++; } }
+    if (rm) { var rs = slotScore(rm, pos); if (!rs.missing) { tb += rs.score; cb++; } }
   });
   ta = Math.round(ta * 100) / 100;
   tb = Math.round(tb * 100) / 100;
-  return { ta: ta, tb: tb, diff: Math.round(Math.abs(ta - tb) * 100) / 100 };
+  return { ta: ta, tb: tb, diff: Math.round(Math.abs(ta - tb) * 100) / 100, ca: ca, cb: cb };
 }
 function syncBoard(board, members) {
   var t = computeBoardTotals(board.assign, members);
-  board.ta = t.ta; board.tb = t.tb; board.diff = t.diff;
+  board.ta = t.ta; board.tb = t.tb; board.diff = t.diff; board.ca = t.ca; board.cb = t.cb;
   return t;
 }
 /* solve 결과(r)를 화면 보드 상태로: assign[포지션] = [A팀 멤버 인덱스, B팀 멤버 인덱스] (members는 출전 10명 배열) */
@@ -1079,7 +1078,7 @@ function boardFromResult(r, members) {
     var a = r.assign[pos];
     if (a) assign[pos] = [r.ga[a[0]], r.gb[a[1]]];
   });
-  var board = { assign: assign, orig: cloneAssign(assign), history: [], lastMsg: null };
+  var board = { assign: assign, orig: cloneAssign(assign), prev: null, lastMsg: null };
   syncBoard(board, members);
   return board;
 }
@@ -1089,7 +1088,7 @@ function boardStats(board) {
   var pa = total > 0 ? (ta / total) * 100 : 50;
   var pb = 100 - pa;
   var bal = total > 0 ? Math.round((1 - diff / total) * 100) : 100;
-  return { ta: ta, tb: tb, diff: diff, total: total, pa: pa, pb: pb, bal: bal };
+  return { ta: ta, tb: tb, diff: diff, total: total, pa: pa, pb: pb, bal: bal, ca: board.ca, cb: board.cb };
 }
 function swapSlots(assign, s1, s2) {
   var next = cloneAssign(assign);
@@ -1100,7 +1099,8 @@ function swapSlots(assign, s1, s2) {
   t2[s2.team] = tmp;
   return next;
 }
-/* s1·s2 = { team: 0(A팀) | 1(B팀), pos } — 두 선수의 자리(팀·포지션)를 통째로 맞바꾼다. */
+/* s1·s2 = { team: 0(A팀) | 1(B팀), pos } — 두 선수의 자리(팀·포지션)를 통째로 맞바꾼다.
+ * 되돌리기는 직전 1회만: 바꾸기 직전 배정을 board.prev에 덮어 둔다(히스토리 없음). */
 function swapApply(board, members, s1, s2) {
   if (!board || !s1 || !s2) return null;
   if (s1.team === s2.team && s1.pos === s2.pos) return null;
@@ -1109,8 +1109,7 @@ function swapApply(board, members, s1, s2) {
   var p1 = A[s1.pos][s1.team], p2 = A[s2.pos][s2.team];
   if (p1 == null || p2 == null) return null;
   var before = board.diff;
-  if (!board.history) board.history = [];
-  board.history.push(cloneAssign(A));
+  board.prev = cloneAssign(A);
   board.assign = swapSlots(A, s1, s2);
   syncBoard(board, members);
   return {
@@ -1119,32 +1118,34 @@ function swapApply(board, members, s1, s2) {
   };
 }
 function swapUndo(board, members) {
-  if (!board || !board.history || !board.history.length) return null;
+  if (!board || !board.prev) return null;
   var before = board.diff;
-  board.assign = board.history.pop();
+  board.assign = board.prev;
+  board.prev = null;
   syncBoard(board, members);
-  return { ok: true, before: before, after: board.diff, left: board.history.length };
+  return { ok: true, before: before, after: board.diff, atOrig: sameAssign(board.assign, board.orig) };
 }
 function swapReset(board, members) {
   if (!board) return null;
   var before = board.diff;
-  var had = !!(board.history && board.history.length);
+  var had = !!board.prev;
   board.assign = cloneAssign(board.orig);
-  board.history = [];
+  board.prev = null;
   syncBoard(board, members);
   return { ok: had, before: before, after: board.diff };
 }
-/* 포지션별 레인 상태 — 바뀐 배정과 점수(미등록 포지션은 평균 fallback)로 승리 레인까지 다시 계산 */
+/* 포지션별 레인 상태 — 바뀐 배정과 '새 포지션' 점수(없으면 missing)로 승리 레인까지 다시 계산 */
 function boardLanes(board, members) {
   return POSITIONS.map(function (pos) {
     var a = board.assign[pos]; if (!a) return null;
     var bm = members[a[0]], rm = members[a[1]];
     if (!bm || !rm) return null;
     var bs = slotScore(bm, pos), rs = slotScore(rm, pos);
+    var both = !bs.missing && !rs.missing;
     return {
       pos: pos, aIdx: a[0], bIdx: a[1], aName: bm.name, bName: rm.name,
-      aScore: bs.score, bScore: rs.score, aFallback: bs.fallback, bFallback: rs.fallback,
-      aWin: bs.score > rs.score, bWin: rs.score > bs.score
+      aScore: bs.score, bScore: rs.score, aMissing: bs.missing, bMissing: rs.missing,
+      aWin: both && bs.score > rs.score, bWin: both && rs.score > bs.score
     };
   }).filter(Boolean);
 }
@@ -1152,7 +1153,7 @@ function boardLanes(board, members) {
  * { i: 후보 인덱스, b: [[A인덱스, B인덱스] x5] } — 인덱스는 출전 10명(active) 배열 기준.
  * lorb1. 코덱의 다른 필드(v·p·m·g·s·t)는 그대로고, 예전 디코더는 모르는 필드 x를 무시한다. */
 function encodeBoardShare(board, idx) {
-  if (!board || !board.history || !board.history.length) return null;
+  if (!board || !board.prev) return null;
   var ok = POSITIONS.every(function (p) { return board.assign && board.assign[p]; });
   if (!ok) return null;
   return { i: idx, b: POSITIONS.map(function (p) { return [board.assign[p][0], board.assign[p][1]]; }) };
@@ -1494,17 +1495,17 @@ function parseBoardShare(x, active) {
   function clampPct(v) { return Math.max(0, Math.min(100, v * 10)); }
   function teamKr(team) { return team === 0 ? 'A팀' : 'B팀'; }
   function slotKr(s) { return teamKr(s.team) + ' ' + POS_KR[s.pos]; }
-  function laneBtnHtml(team, pos, name, sc, fb, win) {
+  function laneBtnHtml(team, pos, name, sc, missing, win) {
     var sel = !!(pick && pick.team === team && pick.pos === pos);
     var cls = 'lane ' + (team === 0 ? 'lane-b' : 'lane-r') + (win ? ' win' : '') + (sel ? ' sel' : '') + (pick && !sel ? ' can' : '');
-    var scHtml = fb
-      ? '<span class="lscorecol"><span class="lscore fb" title="미등록 포지션 — 기존 점수 평균 적용">' + sc.toFixed(1) + '<i class="fbstar">*</i></span><span class="lsub">미등록</span></span>'
+    var scHtml = missing
+      ? '<span class="lscorecol"><span class="lscore fb" title="미등록 포지션 — 점수 없음(팀 합계에서 제외)">-</span><span class="lsub">미등록</span></span>'
       : '<span class="lscore">' + sc.toFixed(1) + '</span>';
-    var tip = teamKr(team) + ' ' + POS_KR[pos] + ' ' + (name || '') + ' ' + sc.toFixed(1) + (fb ? ' (미등록 포지션 · 기존 점수 평균)' : '') +
+    var tip = teamKr(team) + ' ' + POS_KR[pos] + ' ' + (name || '') + ' ' + (missing ? '점수 없음(미등록 포지션, 합계 제외)' : sc.toFixed(1)) +
       (sel ? ' — 선택됨' : (pick ? ' — 누르면 두 선수의 자리가 바뀜' : ' — 눌러서 선택'));
-    return '<button type="button" class="' + cls + '" data-team="' + team + '" data-pos="' + pos + '" aria-pressed="' + (sel ? 'true' : 'false') + '" title="' + esc(tip) + '">' +
+    return '<button type="button" class="' + cls + '" data-team="' + team + '" data-pos="' + pos + '" aria-pressed="' + (sel ? 'true' : 'false') + '" aria-label="' + esc(tip) + '" title="' + esc(tip) + '">' +
       '<span class="lname">' + esc(name) + '</span>' + scHtml +
-      '<span class="lbar"><i style="width:' + clampPct(sc) + '%"></i></span>' +
+      '<span class="lbar"><i style="width:' + (missing ? 0 : clampPct(sc)) + '%"></i></span>' +
     '</button>';
   }
   function swapBoxHtml(board, members) {
@@ -1513,14 +1514,14 @@ function parseBoardShare(x, active) {
       var pm = members[board.assign[pick.pos][pick.team]];
       var ps = slotScore(pm, pick.pos);
       html += '<div class="swaphint pick" role="status">' +
-        '<span class="sh-txt"><b>' + slotKr(pick) + ' ' + esc(pm.name) + ' ' + ps.score.toFixed(1) + (ps.fallback ? '*' : '') + '</b> 선택 — 바꿀 상대 선수를 선택하세요</span>' +
+        '<span class="sh-txt"><b>' + slotKr(pick) + ' ' + esc(pm.name) + ' ' + (ps.missing ? '점수 없음' : ps.score.toFixed(1)) + '</b> 선택 — 바꿀 상대 선수를 선택하세요</span>' +
         '<button type="button" id="btnSwapCancel" class="btn sbtn">취소</button></div>';
     } else if (board.lastMsg) {
       html += '<div class="swaphint ' + (board.lastMsg.kind === 'warn' ? 'warn' : 'ok') + '" role="status"><span class="sh-txt">' + esc(board.lastMsg.text) + '</span></div>';
     } else {
       html += '<div class="swaphint idle">선수를 한 명 누른 뒤 다른 선수를 누르면 두 선수의 자리(팀·포지션)가 맞바뀝니다. 같은 팀·다른 팀·다른 포지션 모두 가능.</div>';
     }
-    if (board.history && board.history.length) {
+    if (board.prev) {
       html += '<div class="swapbtns">' +
         '<button type="button" id="btnUndo" class="btn sbtn">되돌리기</button>' +
         '<button type="button" id="btnReset" class="btn sbtn">원래 배정으로</button>' +
@@ -1531,28 +1532,31 @@ function parseBoardShare(x, active) {
   function boardHtml(board, members) {
     var st = boardStats(board);
     var ta = st.ta, tb = st.tb, diff = st.diff, pa = st.pa, pb = st.pb, bal = st.bal;
+    var ca = st.ca == null ? 5 : st.ca, cb = st.cb == null ? 5 : st.cb;
     var laneData = boardLanes(board, members);
-    var anyFb = laneData.some(function (l) { return l.aFallback || l.bFallback; });
+    var anyMissing = laneData.some(function (l) { return l.aMissing || l.bMissing; });
     var lanes = laneData.map(function (l) {
       return '<div class="lane-row">' +
-        laneBtnHtml(0, l.pos, l.aName, l.aScore, l.aFallback, l.aWin) +
+        laneBtnHtml(0, l.pos, l.aName, l.aScore, l.aMissing, l.aWin) +
         '<div class="lpos"><span class="ptag">' + POS_KR[l.pos] + '</span></div>' +
-        laneBtnHtml(1, l.pos, l.bName, l.bScore, l.bFallback, l.bWin) +
+        laneBtnHtml(1, l.pos, l.bName, l.bScore, l.bMissing, l.bWin) +
       '</div>';
     }).join('');
+    var subA = ca === 5 ? '5명' : ca + '명 기준';
+    var subB = cb === 5 ? '5명' : cb + '명 기준';
     return '<div class="vsboard">' +
       '<div class="vstop">' +
-        '<div class="vteam blue"><span class="vname">A팀</span><span class="vtotal">' + ta.toFixed(1) + '</span><span class="vsub">5명</span></div>' +
+        '<div class="vteam blue"><span class="vname">A팀</span><span class="vtotal">' + ta.toFixed(1) + '</span><span class="vsub">' + subA + '</span></div>' +
         '<div class="vsmid"><span class="vs">vs</span><span class="vdiff">점수차 <b>' + diff.toFixed(1) + '</b>' + (diff === 0 ? ' · 동점' : '') + '</span></div>' +
-        '<div class="vteam red"><span class="vname">B팀</span><span class="vtotal">' + tb.toFixed(1) + '</span><span class="vsub">5명</span></div>' +
+        '<div class="vteam red"><span class="vname">B팀</span><span class="vtotal">' + tb.toFixed(1) + '</span><span class="vsub">' + subB + '</span></div>' +
       '</div>' +
       '<div class="balrow"><span class="b-blue">A팀</span><span class="b-mid">밸런스 <b>' + bal + '%</b></span><span class="b-red">B팀</span></div>' +
-      '<div class="baltrack" role="img" aria-label="A팀 ' + ta.toFixed(1) + ' 대 B팀 ' + tb.toFixed(1) + ', 밸런스 ' + bal + '%">' +
+      '<div class="baltrack" role="img" aria-label="A팀 ' + ta.toFixed(1) + ' 대 B팀 ' + tb.toFixed(1) + ', 밸런스 ' + bal + '%' + (anyMissing ? ', 미등록 포지션 제외 ' + ca + '명 대 ' + cb + '명 기준' : '') + '">' +
         '<i class="t-blue" style="width:' + pa.toFixed(2) + '%"></i><i class="t-red" style="width:' + pb.toFixed(2) + '%"></i>' +
       '</div>' +
       swapBoxHtml(board, members) +
       '<div class="lanes">' + lanes + '</div>' +
-      (anyFb ? '<div class="fbfoot">* 미등록 포지션(또는 점수 없는 포지션)은 그 선수의 기존 점수 평균으로 계산했어요.</div>' : '') +
+      (anyMissing ? '<div class="fbfoot">* 미등록 포지션은 점수 없음(-)으로 표시하고 팀 합계에서 제외했어요 — A팀 ' + ca + '명 · B팀 ' + cb + '명 기준.</div>' : '') +
       '<div class="vsfoot">점수차 최소 + 0.5 이내 · 후보끼리 최소 2명 다름</div>' +
     '</div>';
   }
@@ -1573,6 +1577,8 @@ function parseBoardShare(x, active) {
   function run() {
     var msg = $('#runMsg'), res = $('#results');
     res.innerHTML = ''; msg.hidden = true;
+    last = { picked: [], members: [], idx: 0, boards: [] };   // 다시 누르면 선택 상태·되돌리기 초기화
+    pick = null;
     var active = S.members.filter(function (m) { return m.active; });
     var badAct = active.filter(function (m) { return m._badScore; });
     if (badAct.length) {
@@ -1604,7 +1610,7 @@ function parseBoardShare(x, active) {
     var board = last.boards[last.idx]; if (!board) return;
     var r = swapUndo(board, last.members); if (!r) return;
     pick = null;
-    board.lastMsg = { kind: 'ok', text: '되돌렸어요 — 점수차 ' + r.before.toFixed(1) + ' → ' + r.after.toFixed(1) + (r.left ? '' : ' (원래 자동 배정)') };
+    board.lastMsg = { kind: 'ok', text: '되돌렸어요 — 점수차 ' + r.before.toFixed(1) + ' → ' + r.after.toFixed(1) + (r.atOrig ? ' (원래 자동 배정)' : '') };
     renderResultView();
   }
   function resetSwapView() {
@@ -1632,11 +1638,13 @@ function parseBoardShare(x, active) {
     var r = swapApply(board, last.members, s1, s2);
     if (!r) { renderResultView(); return; }
     var m1 = last.members[r.p1], m2 = last.members[r.p2];
-    var fb = [];
-    if (r.p1Score.fallback) fb.push(m1.name + ' ' + POS_KR[s2.pos] + ' 미등록→평균 ' + r.p1Score.score.toFixed(1));
-    if (r.p2Score.fallback) fb.push(m2.name + ' ' + POS_KR[s1.pos] + ' 미등록→평균 ' + r.p2Score.score.toFixed(1));
-    board.lastMsg = { kind: 'ok', text: '자리 바뀜 — ' + m1.name + '(' + slotKr(s1) + ') ↔ ' + m2.name + '(' + slotKr(s2) + ')' +
-      (fb.length ? ' · ' + fb.join(', ') : '') + ' · 점수차 ' + r.before.toFixed(1) + ' → ' + r.after.toFixed(1) };
+    var miss = [];
+    if (r.p1Score.missing) miss.push(m1.name + '→' + POS_KR[s2.pos] + ' 미등록');
+    if (r.p2Score.missing) miss.push(m2.name + '→' + POS_KR[s1.pos] + ' 미등록');
+    board.lastMsg = { kind: miss.length ? 'warn' : 'ok',
+      text: '자리 바뀜 — ' + m1.name + '(' + slotKr(s1) + ') ↔ ' + m2.name + '(' + slotKr(s2) + ')' +
+        (miss.length ? ' · 점수 없음: ' + miss.join(', ') + ' (합계 제외)' : '') +
+        ' · 점수차 ' + r.before.toFixed(1) + ' → ' + r.after.toFixed(1) };
     renderResultView();
   }
   $('#results').addEventListener('click', function (ev) {
@@ -1657,7 +1665,6 @@ function parseBoardShare(x, active) {
     var lane = el.closest('.lane');
     if (lane) onLaneTap(+lane.dataset.team, lane.dataset.pos);
   });
-
   /* ---------- 링크 공유 ---------- */
   async function makeShare() {
     var box = $('#linkBox');
@@ -1665,7 +1672,7 @@ function parseBoardShare(x, active) {
     c.t = (S.t || 0) + 1; S.t = c.t;
     var anon = $('#anon').checked;
     if (anon) c.m.forEach(function (row, i) { row[0] = '#' + (i + 1); });
-    // 결과 화면에서 자리를 바꿘 배정이 있으면 링크에 함께 담는다(예전 디코더는 모르는 필드 x를 무시).
+    // 결과 화면에서 자리를 바꾼 배정이 있으면 링크에 함께 담는다(예전 디코더는 모르는 필드 x를 무시).
     var shareBoard = last.picked.length ? encodeBoardShare(last.boards[last.idx], last.idx) : null;
     if (shareBoard) c.x = shareBoard;
     persist();
@@ -1728,7 +1735,7 @@ function parseBoardShare(x, active) {
     var idx = Math.min(parsed.i, boards.length - 1);
     var bd = boards[idx];
     bd.assign = cloneAssign(parsed.assign);
-    bd.history = [cloneAssign(bd.orig)];
+    bd.prev = cloneAssign(bd.orig);
     syncBoard(bd, active);
     last = { picked: picked, members: active, idx: idx, boards: boards };
     pick = null;
