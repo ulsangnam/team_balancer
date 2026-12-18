@@ -174,6 +174,36 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .pchip:active{background:var(--line2)}
 .pchip.on,.pchip.on:active{border-color:var(--ink);background:var(--ink);color:#FFFFFF}
 
+/* 표시용 티어·메모 — 선택 칸 + 작고 담백한 단색 태그(점수 계산과 무관) */
+.tierrow{display:flex;align-items:center;gap:6px;margin-top:6px}
+.tierw{display:inline-flex;align-items:center;gap:4px;min-width:0;flex:none;font-size:11.5px;font-weight:600;color:var(--mut)}
+.tiersel{
+  height:44px;max-width:100%;min-width:0;padding:0 6px;
+  border:1px solid var(--line);border-radius:4px;background:#FFFFFF;
+  color:var(--ink2);font-size:14px;font-weight:600;
+}
+.tiersel:focus{outline:none;border-color:var(--blue)}
+.memosel{
+  flex:1 1 60px;min-width:0;height:44px;padding:0 8px;
+  border:1px solid var(--line);border-radius:4px;background:#FFFFFF;
+  color:var(--ink);font-size:14px;font-weight:600;text-overflow:ellipsis;
+}
+.memosel:focus{outline:none;border-color:var(--blue)}
+.memosel::placeholder{color:#94A3B8;font-weight:400}
+.tiernote{display:block;margin-top:4px;font-size:11px;font-weight:500;color:#94A3B8}
+.ttag{
+  display:inline-block;flex:none;max-width:100%;
+  padding:0 3px;border-radius:2px;background:#E2E8F0;color:#334155;
+  font-size:9.5px;font-weight:700;line-height:1.35;white-space:nowrap;
+}
+.mtag{
+  display:inline-block;flex:none;max-width:5.4em;overflow:hidden;text-overflow:ellipsis;
+  padding:0 3px;border:1px solid #CBD5E1;border-radius:2px;background:#FFFFFF;color:#475569;
+  font-size:9.5px;font-weight:700;line-height:1.3;white-space:nowrap;
+}
+@media (max-width:380px){.ttag,.mtag{font-size:9px;padding:0 2px}}
+.tog .ttag,.tog .mtag{flex:none}
+
 /* ---------- 빈 상태 ---------- */
 .empty{border:1px solid var(--line);border-radius:6px;background:var(--soft);padding:22px 14px;text-align:center}
 .empty b{display:block;font-size:14px;font-weight:700;color:var(--ink)}
@@ -247,7 +277,9 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .lane.can:active{background:var(--line2)}
 .lcol{min-width:0;flex:1 1 0;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
 .lane-r .lcol{align-items:flex-end}
-.lname{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+.lhead{display:flex;flex-wrap:wrap;align-items:center;gap:1px 3px;min-width:0;max-width:100%}
+.lane-r .lhead{flex-direction:row-reverse;justify-content:flex-end}
+.lname{min-width:0;max-width:100%;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
 .lwarn{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px;border:1px solid #FDE68A;border-radius:2px;background:#FFFBEB;color:#92400E;font-size:9.5px;font-weight:700;line-height:1.35}
 @media (max-width:380px){.lwarn{font-size:9px;padding:0 2px}}
 .lscore{flex:none;font-size:13px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -352,7 +384,8 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
           구분자: 공백 · 쉼표(,) · 콜론(:) · 탭 · 괄호 · 앞번호(1. ) — 빈 줄은 건너뜁니다.<br>
           점수: 1~10, 0.5 단위 · 점수만 있고 포지션이 없으면 반영하지 않고, 읽지 못한 줄은 줄 번호·원문·이유를 표시합니다.<br>
           포지션 별칭: 탑·탑솔·top / 정글·정글러·jgl·jg·jungle / 미드·mid / 원딜·원딜러·바텀·봇·adc·bot·ad / 서폿·서포터·sup·supp·support (영문 대소문자 무관)<br>
-          중복 이름은 줄 번호로 표시하고, <b>번호 붙이기</b> 버튼으로 김탑(2)처럼 구분할 수 있습니다. 11명 이상은 앞 10명이 출전·나머지는 후보(결장)이며, 출전/결장 상태는 공유 링크에도 담깁니다.
+          중복 이름은 줄 번호로 표시하고, <b>번호 붙이기</b> 버튼으로 김탑(2)처럼 구분할 수 있습니다. 11명 이상은 앞 10명이 출전·나머지는 후보(결장)이며, 출전/결장 상태는 공유 링크에도 담깁니다.<br>
+          티어·메모는 카드에서 직접 고르는 <b>표시용</b> 태그·메모입니다(비워둘 수 있음 · 한 줄 20자까지 · 점수 계산과 무관 · 티어·메모는 공유 링크에 함께 표시됨).
         </div>
       </div>
     </section>
@@ -404,7 +437,7 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
         </div>
         <textarea id="linkBox" class="linkbox" readonly placeholder="공유 링크를 만들면 여기에 표시됩니다" aria-label="공유 링크"></textarea>
         <div id="copyHint" class="copyhint"></div>
-        <p class="share-note">링크에는 명단과 점수·출전/결장(후보) 상태가 압축·인코딩돼 들어갑니다(암호화 아님 — 받는 사람은 복원 가능). 결과 화면에서 선수 자리를 바꾼 뒤 공유하면 그 교체된 배정도 함께 담깁니다. 이름을 숨기려면 ‘이름 가리기’를 켜세요.</p>
+        <p class="share-note">링크에는 명단과 점수·티어·메모(표시용)·출전/결장(후보) 상태가 압축·인코딩돼 들어갑니다(암호화 아님 — 받는 사람은 복원 가능). 티어·메모는 공유 링크에 함께 표시됨. 결과 화면에서 선수 자리를 바꾼 뒤 공유하면 그 교체된 배정도 함께 담깁니다. 이름을 숨기려면 ‘이름 가리기’를 켜세요.</p>
       </div>
     </section>
 
@@ -1043,6 +1076,107 @@ var DEMO_TEXT = [
 ].join('\n');
 </script>
 
+<!-- ================= 표시용 티어 (DOM 의존 없음 · 점수 계산과 무관) ================= -->
+<script id="tier">
+/* 티어는 화면 표시와 공유 링크에만 쓰는 값이다 — solve()·점수 계산·lorb1. 코덱(core.js)은 건드리지 않는다.
+ * 상태에는 state.tierById = { 멤버 id: 티어 코드 } 로 보관하고, 공유 링크(compact 객체)에는
+ * 최상위 선택 필드 r = [티어 코드 | null, ...] (compact.m 과 같은 순서)로 담는다.
+ * 예전 디코더(index.html / react.html)는 모르는 필드 r을 무시하고 명단·점수만 그대로 읽는다. */
+var TIER_LIST = [
+  { code: 'UR', label: '언랭' },
+  { code: 'IR', label: '아이언' },
+  { code: 'BR', label: '브론즈' },
+  { code: 'SI', label: '실버' },
+  { code: 'GO', label: '골드' },
+  { code: 'PL', label: '플래티넘' },
+  { code: 'EM', label: '에메랄드' },
+  { code: 'DI', label: '다이아' },
+  { code: 'MA', label: '마스터' },
+  { code: 'GM', label: '그랜드마스터' },
+  { code: 'CH', label: '챌린저' }
+];
+var TIER_KR = {};
+TIER_LIST.forEach(function (t) { TIER_KR[t.code] = t.label; });
+function tierLabel(code) { return TIER_KR[code] || ''; }
+/* 작고 담백한 단색 태그 — 값이 없으면 빈 문자열(자리 차지 없음) */
+function tierTagHtml(code) {
+  var lb = tierLabel(code);
+  if (!lb) return '';
+  return '<span class="ttag" title="표시용 티어">' + lb + '</span>';
+}
+/* 멤버의 티어 코드(없으면 '') — state.tierById[멤버 id] */
+function memberTierCode(state, member) {
+  var map = state && state.tierById, id = member && member.id;
+  var c = map && id ? map[id] : null;
+  return (typeof c === 'string' && TIER_KR[c]) ? c : '';
+}
+/* 공유 링크에 담을 티어 배열 — compact.m 과 같은 순서. 티어가 하나도 없으면 null(필드 생략 → 예전과 같은 링크). */
+function tierShareField(state) {
+  var ms = (state && state.members) || [];
+  var any = false;
+  var r = ms.map(function (m) {
+    var c = memberTierCode(state, m);
+    if (c) any = true;
+    return c || null;
+  });
+  return any ? r : null;
+}
+/* 링크의 r 필드 → { 멤버 id: 티어 코드 }. r이 없거나(예전 링크) 일부가 깨졌어도 오류 없이 빈 값/아는 값만. */
+function tierMapFromLink(obj, members) {
+  var out = {};
+  if (!obj || !Array.isArray(obj.r) || !Array.isArray(members)) return out;
+  for (var i = 0; i < members.length && i < obj.r.length; i++) {
+    var c = obj.r[i];
+    if (typeof c === 'string' && TIER_KR[c] && members[i] && members[i].id) out[members[i].id] = c;
+  }
+  return out;
+}
+/* ---------- 표시용 메모 (선택 사항 · 짧은 자유 텍스트, 점수 계산과 무관) ---------- */
+var MEMO_MAX = 20;
+function cleanMemo(v) {
+  var s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  return s.slice(0, MEMO_MAX);
+}
+function memoEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>\"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c];
+  });
+}
+/* 작고 담백한 메모 태그(티어 태그와 같은 크기, 테두리만 있는 단색) — 빈 값이면 '' */
+function memoTagHtml(text) {
+  var t = cleanMemo(text);
+  if (!t) return '';
+  return '<span class="mtag" title="메모: ' + memoEsc(t) + '">' + memoEsc(t) + '</span>';
+}
+/* 멤버의 메모(없으면 '') — state.memoById[멤버 id] */
+function memberMemo(state, member) {
+  var map = state && state.memoById, id = member && member.id;
+  return cleanMemo(map && id ? map[id] : '');
+}
+/* 공유 링크에 담을 메모 배열 — compact.m 과 같은 순서. 메모가 하나도 없으면 null(필드 생략). */
+function memoShareField(state) {
+  var ms = (state && state.members) || [];
+  var any = false;
+  var n = ms.map(function (m) {
+    var v = memberMemo(state, m);
+    if (v) any = true;
+    return v || null;
+  });
+  return any ? n : null;
+}
+/* 링크의 n 필드 → { 멤버 id: 메모 }. n이 없거나 일부가 깨졌어도 오류 없이 빈 값/아는 값만. */
+function memoMapFromLink(obj, members) {
+  var out = {};
+  if (!obj || !Array.isArray(obj.n) || !Array.isArray(members)) return out;
+  for (var i = 0; i < members.length && i < obj.n.length; i++) {
+    if (typeof obj.n[i] !== 'string') continue;
+    var v = cleanMemo(obj.n[i]);
+    if (v && members[i] && members[i].id) out[members[i].id] = v;
+  }
+  return out;
+}
+</script>
+
 <!-- ================= 결과 화면 자리 교체 로직 (DOM 의존 없음) ================= -->
 <script id="swap">
 /* 결과 보드의 배정(assign)은 { 포지션: [A팀 멤버 인덱스, B팀 멤버 인덱스] }.
@@ -1278,6 +1412,8 @@ function parseBoardShare(x, active) {
   var $ = function (sel) { return document.querySelector(sel); };
   var boot = loadState();
   var S = boot.state;
+  if (!S.tierById || typeof S.tierById !== 'object') S.tierById = {};   // 표시용 티어 { 멤버 id: 티어 코드 } — normalizeState가 유지하는 최상위 필드
+  if (!S.memoById || typeof S.memoById !== 'object') S.memoById = {};   // 표시용 메모 { 멤버 id: 짧은 텍스트 } — 같은 방식
   var locked = boot.locked;
   var last = { picked: [], members: [], idx: 0, boards: [] };
   var pick = null;   // 자리 교체 첫 번째 선택 { team: 0(A) | 1(B), pos }
@@ -1298,6 +1434,27 @@ function parseBoardShare(x, active) {
     b.hidden = false;
     b.className = 'note ' + (kind === 'warn' ? 'note-warn' : kind === 'ok' ? 'note-ok' : 'note-neutral');
     b.textContent = text;
+  }
+
+  /* ---------- 표시용 티어·메모 (상태는 S.tierById / S.memoById, 점수 계산과 무관) ---------- */
+  function tierOf(m) { return memberTierCode(S, m); }
+  function memoOf(m) { return memberMemo(S, m); }
+  function setTier(m, code) {
+    if (!m || !m.id) return;
+    if (code && TIER_KR[code]) S.tierById[m.id] = code; else delete S.tierById[m.id];
+  }
+  function setMemo(m, v) {
+    if (!m || !m.id) return;
+    var c = cleanMemo(v);
+    if (c) S.memoById[m.id] = c; else delete S.memoById[m.id];
+  }
+  function pruneTiers() {
+    var keepT = {}, keepM = {};
+    S.members.forEach(function (m) {
+      var c = tierOf(m); if (c) keepT[m.id] = c;
+      var v = memoOf(m); if (v) keepM[m.id] = v;
+    });
+    S.tierById = keepT; S.memoById = keepM;
   }
 
   /* ---------- 저장: storage.js saveState 그대로 ---------- */
@@ -1329,7 +1486,7 @@ function parseBoardShare(x, active) {
       '<div class="togs" role="group" aria-label="출전 후보 전환">' +
       S.members.map(function (m, i) {
         return '<button type="button" class="tog ' + (m.active ? 'on' : 'off') + '" data-idx="' + i + '" aria-pressed="' + (m.active ? 'true' : 'false') + '" title="' + esc(m.name) + '">' +
-          '<span class="tog-n">' + esc(m.name || ('멤버 ' + (i + 1))) + '</span><span class="tog-s">' + (m.active ? '출전' : '후보') + '</span></button>';
+          '<span class="tog-n">' + esc(m.name || ('멤버 ' + (i + 1))) + '</span>' + tierTagHtml(tierOf(m)) + memoTagHtml(memoOf(m)) + '<span class="tog-s">' + (m.active ? '출전' : '후보') + '</span></button>';
       }).join('') + '</div>';
   }
 
@@ -1363,6 +1520,14 @@ function parseBoardShare(x, active) {
       var on = poss.indexOf(p) >= 0;
       return '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-pos="' + p + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + POS_KR[p] + '</button>';
     }).join('');
+    var tcode = tierOf(m);
+    var tierOpts = '<option value="">없음</option>' + TIER_LIST.map(function (t) {
+      return '<option value="' + t.code + '"' + (tcode === t.code ? ' selected' : '') + '>' + t.label + '</option>';
+    }).join('');
+    var tierRow = '<div class="tierrow"><label class="tierw"><span>티어</span>' +
+      '<select class="tiersel" aria-label="' + esc(m.name || ('멤버 ' + (idx + 1))) + ' 티어(표시용)">' + tierOpts + '</select></label>' +
+      '<input class="memosel" type="text" placeholder="메모 (예: 3반)" maxlength="20" autocomplete="off" aria-label="' + esc(m.name || ('멤버 ' + (idx + 1))) + ' 메모(표시용)" value="' + esc(memoOf(m)) + '"></div>' +
+      '<span class="tiernote">티어·메모는 표시용(점수 계산과 무관) · 티어·메모는 공유 링크에 함께 표시됨</span>';
     return '<div class="mcard' + (m.active ? '' : ' off') + '" data-idx="' + idx + '">' +
       '<div class="mhead">' +
         '<span class="mnum" aria-hidden="true">' + (idx + 1) + '</span>' +
@@ -1374,6 +1539,7 @@ function parseBoardShare(x, active) {
       (m._badScore ? '<div class="badhint">점수 확인 필요 — 1~10(0.5 단위) 밖이라 반영되지 않은 점수가 있어요. 점수를 고치거나 출전을 해제(결장)해 주세요.</div>' : '') +
       '<div class="chiphead"><span class="chlab">가능 포지션</span>' + pref + '</div>' +
       '<div class="pchips" role="group" aria-label="' + esc(m.name || (idx + 1)) + ' 가능 포지션">' + chips + '</div>' +
+      tierRow +
     '</div>';
   }
 
@@ -1458,9 +1624,15 @@ function parseBoardShare(x, active) {
       return;
     }
     var prevActive = keepActive ? S.members.map(function (m) { return m.active; }) : null;
+    var prevTiers = keepActive ? S.members.map(function (m) { return tierOf(m); }) : null;
+    var prevMemos = keepActive ? S.members.map(function (m) { return memoOf(m); }) : null;
     var members = parsed.members;
     if (prevActive) members.forEach(function (m, i) { if (i < prevActive.length) m.active = prevActive[i]; });
     S.members = members;
+    S.tierById = {}; S.memoById = {};   // 명단이 새로 읽히면 티어·메모도 새 멤버에 맞춰 다시 맮는다(같은 자리면 유지)
+    if (prevTiers) members.forEach(function (m, i) { if (i < prevTiers.length && prevTiers[i]) S.tierById[m.id] = prevTiers[i]; });
+    if (prevMemos) members.forEach(function (m, i) { if (i < prevMemos.length && prevMemos[i]) S.memoById[m.id] = prevMemos[i]; });
+    pruneTiers();
     persist();
     renderMembers();
     clearResults();
@@ -1495,6 +1667,11 @@ function parseBoardShare(x, active) {
     if (t.classList.contains('mname')) {
       m.name = t.value;
       persist();
+    } else if (t.classList.contains('memosel')) {
+      setMemo(m, t.value);
+      persist();
+      renderSummary();
+      if (last.picked.length) renderResultView();   // 결과 보드 이름 옆 메모 태그도 즉시 갱신
     } else if (t.classList.contains('scin')) {
       m.scores[t.dataset.pos] = t.value;
       var v = Number(t.value), okScore = t.value !== '' && isFinite(v) && v >= 1 && v <= 10 && Math.round(v * 2) === v * 2;
@@ -1524,6 +1701,17 @@ function parseBoardShare(x, active) {
     } else if (t.classList.contains('prefsel')) {
       m.pref = t.value || null;
       persist();
+    } else if (t.classList.contains('tiersel')) {
+      setTier(m, t.value);
+      persist();
+      renderSummary();
+      if (last.picked.length) renderResultView();   // 결과 보드 선수 옆 티어 태그도 즉시 갱신
+    } else if (t.classList.contains('memosel')) {
+      setMemo(m, t.value);
+      t.value = memoOf(m);   // 앞뒤 공백·줄임 정리된 값을 보여 준다
+      persist();
+      renderSummary();
+      if (last.picked.length) renderResultView();
     }
   });
   membersEl.addEventListener('click', function (ev) {
@@ -1532,6 +1720,7 @@ function parseBoardShare(x, active) {
     var idx = +card.dataset.idx, m = S.members[idx]; if (!m) return;
     if (t.classList.contains('del')) {
       S.members.splice(idx, 1);
+      pruneTiers();
       persist();
       renderMembers();
       return;
@@ -1591,17 +1780,19 @@ function parseBoardShare(x, active) {
   function clampPct(v) { return Math.max(0, Math.min(100, v * 10)); }
   function teamKr(team) { return team === 0 ? 'A팀' : 'B팀'; }
   function slotKr(s) { return teamKr(s.team) + ' ' + POS_KR[s.pos]; }
-  function laneBtnHtml(team, pos, name, sc, missing, notPoss, win) {
+  function laneBtnHtml(team, pos, name, sc, missing, notPoss, win, tierCode, memoText) {
     var sel = !!(pick && pick.team === team && pick.pos === pos);
     var cls = 'lane ' + (team === 0 ? 'lane-b' : 'lane-r') + (win ? ' win' : '') + (sel ? ' sel' : '') + (pick && !sel ? ' can' : '');
     var scHtml = missing
       ? '<span class="lscorecol"><span class="lscore fb" title="미등록 포지션 — 점수 없음(팀 합계에서 제외)">-</span><span class="lsub">미등록</span></span>'
       : '<span class="lscore">' + sc.toFixed(1) + '</span>';
     var tip = teamKr(team) + ' ' + POS_KR[pos] + ' ' + (name || '') + ' ' + (missing ? '점수 없음(미등록 포지션, 합계 제외)' : sc.toFixed(1)) +
+      (tierLabel(tierCode) ? ' · 티어 ' + tierLabel(tierCode) : '') +
+      (cleanMemo(memoText) ? ' · 메모 ' + cleanMemo(memoText) : '') +
       (notPoss ? ' · 가능 포지션 아님' : '') +
       (sel ? ' — 선택됨' : (pick ? ' — 누르면 두 선수의 자리가 바뀜' : ' — 눌러서 선택'));
     return '<button type="button" class="' + cls + '" data-team="' + team + '" data-pos="' + pos + '" aria-pressed="' + (sel ? 'true' : 'false') + '" aria-label="' + esc(tip) + '" title="' + esc(tip) + '">' +
-      '<span class="lcol"><span class="lname">' + esc(name) + '</span>' + (notPoss ? '<span class="lwarn">가능 포지션 아님</span>' : '') + '</span>' + scHtml +
+      '<span class="lcol"><span class="lhead"><span class="lname">' + esc(name) + '</span>' + tierTagHtml(tierCode) + memoTagHtml(memoText) + '</span>' + (notPoss ? '<span class="lwarn">가능 포지션 아님</span>' : '') + '</span>' + scHtml +
       '<span class="lbar"><i style="width:' + (missing ? 0 : clampPct(sc)) + '%"></i></span>' +
     '</button>';
   }
@@ -1635,9 +1826,9 @@ function parseBoardShare(x, active) {
     var anyNotPoss = laneData.some(function (l) { return l.aNotPoss || l.bNotPoss; });
     var lanes = laneData.map(function (l) {
       return '<div class="lane-row">' +
-        laneBtnHtml(0, l.pos, l.aName, l.aScore, l.aMissing, l.aNotPoss, l.aWin) +
+        laneBtnHtml(0, l.pos, l.aName, l.aScore, l.aMissing, l.aNotPoss, l.aWin, tierOf(members[l.aIdx]), memoOf(members[l.aIdx])) +
         '<div class="lpos"><span class="ptag">' + POS_KR[l.pos] + '</span></div>' +
-        laneBtnHtml(1, l.pos, l.bName, l.bScore, l.bMissing, l.bNotPoss, l.bWin) +
+        laneBtnHtml(1, l.pos, l.bName, l.bScore, l.bMissing, l.bNotPoss, l.bWin, tierOf(members[l.bIdx]), memoOf(members[l.bIdx])) +
       '</div>';
     }).join('');
     var subA = ca === 5 ? '5명' : ca + '명 기준';
@@ -1795,11 +1986,16 @@ function parseBoardShare(x, active) {
     // 결과 화면에서 자리를 바꾼 배정이 있으면 링크에 함께 담는다(예전 디코더는 모르는 필드 x를 무시).
     var shareBoard = last.picked.length ? encodeBoardShare(last.boards[last.idx], last.idx) : null;
     if (shareBoard) c.x = shareBoard;
+    // 표시용 티어·메모는 최상위 필드 r / n 으로 담는다(하나도 없으면 생략 — 예전 디코더는 모르는 필드 r·n을 무시).
+    var shareTiers = tierShareField(S);
+    if (shareTiers) c.r = shareTiers;
+    var shareMemos = memoShareField(S);
+    if (shareMemos) c.n = shareMemos;
     persist();
     try {
       var base = location.href.split('#')[0];
       box.value = base + '#d=' + await encodeLink(c);
-      $('#copyHint').textContent = '링크 길이 ' + box.value.length + '자' + (anon ? ' · 이름 익명화됨' : '') + (shareBoard ? ' · 교체 배정 포함' : '');
+      $('#copyHint').textContent = '링크 길이 ' + box.value.length + '자' + (anon ? ' · 이름 익명화됨' : '') + (shareTiers ? ' · 티어 포함' : '') + (shareMemos ? ' · 메모 포함' : '') + (shareBoard ? ' · 교체 배정 포함' : '');
     } catch (e) {
       setBanner('링크 만들기 실패: ' + (e && e.message ? e.message : e), 'warn');
     }
@@ -1829,6 +2025,8 @@ function parseBoardShare(x, active) {
       var obj = await decodeLink(raw);
       var patch = applyShared(obj);
       S.members = patch.members;
+      S.tierById = tierMapFromLink(obj, patch.members);   // r·n이 없는 예전 링크면 빈 값(티어·메모 없음), 깨진 값은 무시
+      S.memoById = memoMapFromLink(obj, patch.members);
       if (patch.settings) S.settings = Object.assign({}, S.settings, patch.settings);
       if (patch.t) S.t = patch.t;
       if (patch.matches) S.matches = normalizeMatches(patch.matches, patch.members);

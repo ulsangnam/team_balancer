@@ -31,6 +31,7 @@ vm.runInContext(coreSrc, ctx);
 const M = ctx.module.exports;
 vm.runInContext(schemaStorageSrc, ctx);
 vm.runInContext(parseSrc, ctx);
+vm.runInContext(block('tier'), ctx);
 vm.runInContext(block('swap'), ctx);
 const { solve, pickDiverse, fixture, compact, expand, encodeLink, decodeLink } = M;
 
@@ -738,6 +739,200 @@ await check('보완 ⑤ 합계 불완전 후보 탭은 차이 수치 대신 차�
   assert.ok(html.includes('ctab-hold'), 'ctab-hold CSS');
   assert.ok(html.includes("t.incomplete ? ' ctab-hold' : ''"), 'ctab-hold 적용');
   assert.ok(!html.includes("(t.incomplete ? '*' : '')"), '별표 차이 표시 제거');
+});
+
+// ---------- 8) 표시용 티어 (입력·표시·공유 링크 호환) ----------
+await check('티어 ① 티어 없는 기존 lorb1. 공유 링크 호환 — 오류 없이 로드, 티어는 빈값, 점수 계산 그대로', async () => {
+  // 티어 필드가 전혀 없는 예전 형식 링크(compact 결과 그대로 — 최상위 r 없음, 멤버 행 4~5칸)
+  const ms = fixture('normal');
+  const S0 = { members: ms.map(m => ({ ...m })), matches: [], settings: { goal: 'bal', tol: 0.5, minDiff: 2 }, t: 0 };
+  const c0 = compact(S0);
+  assert.equal(c0.r, undefined);
+  assert.equal(c0.n, undefined);
+  const link0 = await encodeLink(c0);
+  assert.ok(link0.startsWith('lorb1.'));
+  const back0 = await decodeLink(link0);
+  assert.equal(back0.r, undefined);
+  assert.equal(back0.n, undefined);
+  const patch0 = ctx.applyShared(back0);
+  assert.equal(patch0.members.length, 10);
+  const tm0 = ctx.tierMapFromLink(back0, patch0.members);
+  const mm0 = ctx.memoMapFromLink(back0, patch0.members);
+  assert.deepEqual(J(tm0), {});
+  assert.deepEqual(J(mm0), {});
+  assert.ok(patch0.members.every(m => ctx.memberTierCode({ tierById: tm0 }, m) === ''));
+  assert.ok(patch0.members.every(m => ctx.memberMemo({ memoById: mm0 }, m) === ''));
+  assert.ok(patch0.members.every(m => ctx.tierTagHtml(ctx.memberTierCode({ tierById: tm0 }, m)) === ''));
+  assert.ok(patch0.members.every(m => ctx.memoTagHtml(ctx.memberMemo({ memoById: mm0 }, m)) === ''));
+  const out0 = solve(patch0.members.filter(m => m.active));
+  assert.equal(out0.ok, true); assert.equal(out0.best, 0);
+  // 기존에 만들어 둔 실제 예전 링크(preview/mobile-normal.link.txt)도 그대로
+  const prevLink = fs.readFileSync(path.join(BASE, 'preview', 'mobile-normal.link.txt'), 'utf8').trim();
+  const prevBack = await decodeLink(prevLink);
+  assert.equal(prevBack.r, undefined);
+  assert.equal(prevBack.n, undefined);
+  const prevPatch = ctx.applyShared(prevBack);
+  assert.equal(prevPatch.members.length, 10);
+  assert.deepEqual(J(ctx.tierMapFromLink(prevBack, prevPatch.members)), {});
+  assert.deepEqual(J(ctx.memoMapFromLink(prevBack, prevPatch.members)), {});
+  assert.equal(solve(prevPatch.members.filter(m => m.active)).best, 0);
+});
+
+await check('티어 ② 티어 선택·변경 후 공유 링크 재열기 시 유지 — 예전 디코더는 r 무시하고 정상 로드, 깨진 r은 무시', async () => {
+  const ms = fixture('normal').map(m => ({ ...m }));
+  const st = { members: ms, matches: [], settings: { goal: 'bal', tol: 0.5, minDiff: 2 }, t: 0, tierById: {} };
+  st.tierById[ms[0].id] = 'CH';      // 김탑 → 챌린저
+  st.tierById[ms[2].id] = 'DI';      // 박미드 → 다이아
+  st.tierById[ms[9].id] = 'UR';      // 윤서폿2 → 언랭
+  let r = ctx.tierShareField(st);
+  assert.equal(r.length, 10);
+  assert.equal(r[0], 'CH'); assert.equal(r[1], null); assert.equal(r[2], 'DI'); assert.equal(r[9], 'UR');
+  const c = compact(st);
+  assert.equal(c.r, undefined, 'core.compact는 건드리지 않음');
+  c.r = r;
+  const link = await encodeLink(c);
+  const back = await decodeLink(link);
+  assert.deepEqual(J(back.r), J(r));
+  const patch = ctx.applyShared(back);
+  const tm = ctx.tierMapFromLink(back, patch.members);
+  assert.equal(ctx.memberTierCode({ tierById: tm }, patch.members[0]), 'CH');
+  assert.equal(ctx.memberTierCode({ tierById: tm }, patch.members[1]), '');
+  assert.equal(ctx.memberTierCode({ tierById: tm }, patch.members[2]), 'DI');
+  assert.equal(ctx.memberTierCode({ tierById: tm }, patch.members[9]), 'UR');
+  assert.ok(ctx.tierTagHtml(ctx.memberTierCode({ tierById: tm }, patch.members[2])).includes('다이아'));
+  // 티어 변경(김탑 챌린저 → 골드, 박미드 다이아 → 없음, 이정글 실버 추가) 후 새 링크 → 다시 열면 바뀐 값 그대로
+  const st2 = { members: patch.members, matches: [], settings: { goal: 'bal', tol: 0.5, minDiff: 2 }, t: patch.t || 0, tierById: tm };
+  st2.tierById[st2.members[0].id] = 'GO';
+  delete st2.tierById[st2.members[2].id];
+  st2.tierById[st2.members[1].id] = 'SI';
+  const r2 = ctx.tierShareField(st2);
+  const c2 = compact(st2); c2.t = 1; c2.r = r2;
+  const link2 = await encodeLink(c2);
+  assert.ok(link2.startsWith('lorb1.'));
+  const back2 = await decodeLink(link2);
+  const patch2 = ctx.applyShared(back2);
+  const tm2 = ctx.tierMapFromLink(back2, patch2.members);
+  assert.equal(ctx.memberTierCode({ tierById: tm2 }, patch2.members[0]), 'GO');
+  assert.equal(ctx.memberTierCode({ tierById: tm2 }, patch2.members[1]), 'SI');
+  assert.equal(ctx.memberTierCode({ tierById: tm2 }, patch2.members[2]), '');
+  assert.equal(ctx.memberTierCode({ tierById: tm2 }, patch2.members[9]), 'UR');
+  // 티어가 하나도 없으면 r 생략(예전과 같은 링크)
+  assert.equal(ctx.tierShareField({ members: ms, tierById: {} }), null);
+  // 예전 디코더(react core 또는 index.html 코어) 호환: 모르는 필드 r은 무시하고 명단·점수·해가 그대로
+  const oldBack = await reactCore.decodeLink(link2);
+  const oldEx = reactCore.expand(oldBack);
+  assert.equal(oldEx.length, 10);
+  assert.deepEqual(J(oldEx[0].scores), J(ms[0].scores));
+  assert.equal(oldEx[0].name, '김탑');
+  const oldOut = solve(oldEx.filter(m => m.active));
+  assert.equal(oldOut.ok, true); assert.equal(oldOut.best, 0);
+  // 깨진 r / 모르는 코드는 오류 없이 무시
+  assert.deepEqual(J(ctx.tierMapFromLink({ r: 'x' }, patch.members)), {});
+  assert.deepEqual(J(ctx.tierMapFromLink({ r: ['ZZ', null, 3] }, patch.members)), {});
+  assert.deepEqual(J(ctx.tierMapFromLink({ r: ['GO', 'ZZ'] }, patch.members)), { [patch.members[0].id]: 'GO' });
+  // 태그·선택 칸 확인 (mobile.html)
+  assert.equal(ctx.tierTagHtml(''), '');
+  assert.ok(ctx.tierTagHtml('GM').includes('그랜드마스터') && ctx.tierTagHtml('GM').includes('class="ttag"'));
+  assert.ok(html.includes('class="tiersel"'));
+  assert.ok(html.includes('>없음</option>'));
+  for (const lb of ['언랭', '아이언', '브론즈', '실버', '골드', '플래티넘', '에메랄드', '다이아', '마스터', '그랜드마스터', '챌린저']) {
+    assert.ok(J(ctx.TIER_LIST).some(t => t.label === lb), lb);
+    assert.ok(html.includes("label: '" + lb + "'"), 'mobile.html TIER_LIST ' + lb);
+  }
+  assert.ok(html.includes('c.r = shareTiers'), '공유 링크에 티어 필드 r');
+  assert.ok(html.includes('tierMapFromLink(obj, patch.members)'), '공유 링크 재열기에서 티어 복원');
+});
+
+await check('티어 ③ 티어+메모 함께 공유 링크 왕복 — 변경 후 재열기 유지, 한쪽만 있어도 복원, 예전 디코더는 r·n 무시, 깨진 값 무시', async () => {
+  const ms = fixture('normal').map(m => ({ ...m }));
+  const st = { members: ms, matches: [], settings: { goal: 'bal', tol: 0.5, minDiff: 2 }, t: 0, tierById: {}, memoById: {} };
+  st.tierById[ms[0].id] = 'GM'; st.memoById[ms[0].id] = '3반';
+  st.memoById[ms[3].id] = '지인';                     // 티어 없는 멤버에 메모만
+  st.tierById[ms[4].id] = 'PL';                      // 메모 없는 멤버에 티어만
+  st.memoById[ms[1].id] = '  가나다라마바사아자차카타파하가나다라마바사 ';   // 공백 정리 + 20자 제한(스물자)
+  let r = ctx.tierShareField(st), n = ctx.memoShareField(st);
+  assert.equal(r.length, 10); assert.equal(n.length, 10);
+  assert.equal(r[0], 'GM'); assert.equal(n[0], '3반');
+  assert.equal(r[3], null); assert.equal(n[3], '지인');
+  assert.equal(r[4], 'PL'); assert.equal(n[4], null);
+  assert.equal(n[1], '가나다라마바사아자차카타파하가나다라마바');
+  assert.equal(ctx.MEMO_MAX, 20);
+  const c = compact(st); c.r = r; c.n = n;
+  const link = await encodeLink(c);
+  assert.ok(link.startsWith('lorb1.'));
+  const back = await decodeLink(link);
+  assert.deepEqual(J(back.r), J(r));
+  assert.deepEqual(J(back.n), J(n));
+  const patch = ctx.applyShared(back);
+  const tm = ctx.tierMapFromLink(back, patch.members);
+  const mm = ctx.memoMapFromLink(back, patch.members);
+  assert.equal(ctx.memberTierCode({ tierById: tm }, patch.members[0]), 'GM');
+  assert.equal(ctx.memberMemo({ memoById: mm }, patch.members[0]), '3반');
+  assert.equal(ctx.memberMemo({ memoById: mm }, patch.members[3]), '지인');
+  assert.equal(ctx.memberTierCode({ tierById: tm }, patch.members[3]), '');
+  assert.equal(ctx.memberTierCode({ tierById: tm }, patch.members[4]), 'PL');
+  assert.equal(ctx.memberMemo({ memoById: mm }, patch.members[4]), '');
+  // 결과 보드 이름 옆 태그는 티어(단색 slate) + 메모(테두리) 둘 다, HTML 이스케이프
+  const tag0 = ctx.tierTagHtml(ctx.memberTierCode({ tierById: tm }, patch.members[0]));
+  const mtag0 = ctx.memoTagHtml(ctx.memberMemo({ memoById: mm }, patch.members[0]));
+  assert.ok(tag0.includes('그랜드마스터') && tag0.includes('class="ttag"'));
+  assert.ok(mtag0.includes('3반') && mtag0.includes('class="mtag"'));
+  assert.ok(ctx.memoTagHtml('<b>x</b>').includes('&lt;b&gt;'));
+  assert.equal(ctx.memoTagHtml('   '), '');
+  assert.equal(ctx.cleanMemo('a\n\t b   c'), 'a b c');
+  assert.equal(ctx.cleanMemo('1234567890123456789012345').length, 20);
+  assert.equal(ctx.cleanMemo('한 줄\n메모\t테스트').indexOf('\n'), -1);   // 한 줄 유지(줄바꿈→공백)
+  // 변경(티어·메모 바꾸고 하나 지움) 후 새 링크 → 다시 열면 바뀐 값 그대로
+  const st2 = { members: patch.members, matches: [], settings: st.settings, t: 0, tierById: tm, memoById: mm };
+  st2.tierById[st2.members[0].id] = 'DI';
+  st2.memoById[st2.members[0].id] = '5반';
+  delete st2.memoById[st2.members[3].id];
+  const c2 = compact(st2); c2.t = 1;
+  c2.r = ctx.tierShareField(st2); c2.n = ctx.memoShareField(st2);
+  const back2 = await decodeLink(await encodeLink(c2));
+  const patch2 = ctx.applyShared(back2);
+  const tm2 = ctx.tierMapFromLink(back2, patch2.members), mm2 = ctx.memoMapFromLink(back2, patch2.members);
+  assert.equal(ctx.memberTierCode({ tierById: tm2 }, patch2.members[0]), 'DI');
+  assert.equal(ctx.memberMemo({ memoById: mm2 }, patch2.members[0]), '5반');
+  assert.equal(ctx.memberMemo({ memoById: mm2 }, patch2.members[3]), '');
+  assert.equal(ctx.memberMemo({ memoById: mm2 }, patch2.members[4]), '');
+  assert.equal(ctx.memberTierCode({ tierById: tm2 }, patch2.members[4]), 'PL');
+  // 한쪽만 있는 링크: 티어만 / 메모만
+  const cT = compact(st); cT.r = r;                    // r만, n 없음
+  const bT = await decodeLink(await encodeLink(cT));
+  const pT = ctx.applyShared(bT);
+  assert.equal(ctx.memberTierCode({ tierById: ctx.tierMapFromLink(bT, pT.members) }, pT.members[0]), 'GM');
+  assert.deepEqual(J(ctx.memoMapFromLink(bT, pT.members)), {});
+  const cN = compact(st); cN.n = n;                    // n만, r 없음
+  const bN = await decodeLink(await encodeLink(cN));
+  const pN = ctx.applyShared(bN);
+  assert.deepEqual(J(ctx.tierMapFromLink(bN, pN.members)), {});
+  assert.equal(ctx.memberMemo({ memoById: ctx.memoMapFromLink(bN, pN.members) }, pN.members[0]), '3반');
+  // 하나도 없으면 필드 생략(예전과 같은 링크)
+  assert.equal(ctx.tierShareField({ members: ms, tierById: {} }), null);
+  assert.equal(ctx.memoShareField({ members: ms, memoById: {} }), null);
+  // 예전 디코더 호환: 모르는 필드 r·n을 무시하고 명단·점수·해 그대로
+  const oldBack = await reactCore.decodeLink(link);
+  const oldEx = reactCore.expand(oldBack);
+  assert.equal(oldEx.length, 10);
+  assert.deepEqual(J(oldEx[0].scores), J(ms[0].scores));
+  assert.equal(solve(oldEx.filter(m => m.active)).best, 0);
+  // 깨진 r·n은 무시
+  assert.deepEqual(J(ctx.tierMapFromLink({ r: 'x' }, patch.members)), {});
+  assert.deepEqual(J(ctx.tierMapFromLink({ r: ['ZZ', null, 3] }, patch.members)), {});
+  assert.deepEqual(J(ctx.memoMapFromLink({ n: 'x' }, patch.members)), {});
+  assert.deepEqual(J(ctx.memoMapFromLink({ n: [null, '', 5, '  '] }, patch.members)), {});
+  // mobile.html 연결 확인
+  assert.ok(html.includes('class="memosel"'), '메모 입력 칸');
+  assert.ok(html.includes('placeholder="메모 (예: 3반)"'), '메모 placeholder');
+  assert.ok(html.includes('c.n = shareMemos'), '공유 링크에 메모 필드 n');
+  assert.ok(html.includes('memoMapFromLink(obj, patch.members)'), '공유 링크 재열기에서 메모 복원');
+  assert.ok(html.includes('memoTagHtml(memoText)'), '결과 보드 이름 옆 메모 태그');
+  // 20자 제한 · 말줄임 · 점수 밀림 방지 CSS · 공유 안내 문구
+  assert.ok(html.includes('maxlength="20"'), '메모 입력 maxlength 20');
+  assert.ok(/\.mtag\{[^}]*max-width:[^}]*text-overflow:ellipsis/s.test(html), '.mtag 말줄임 CSS');
+  assert.ok(/\.lscore\{[^}]*flex:none/s.test(html), '.lscore flex:none(점수 밀림 방지)');
+  assert.ok(html.includes('티어·메모는 공유 링크에 함께 표시됨'), '공유 링크 안내 문구');
 });
 
 console.log('\nRESULT:', fails.length ? 'FAIL ' + fails.join(', ') : 'ALL PASS');
