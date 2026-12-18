@@ -16,6 +16,8 @@
   - 바닐라: https://htmlpreview.github.io/?https://github.com/ulsangnam/team_balancer/blob/main/index.html
   - React: https://htmlpreview.github.io/?https://github.com/ulsangnam/team_balancer/blob/main/react.html
   - 두 링크 모두 htmlpreview.github.io 도메인이라 localStorage(`lorb.v1`)를 공유합니다(한쪽에서 바꾼 명단이 다른 쪽에도 표시).
+- `mobile.html` — 모바일 우선 한 화면 스크롤 양식(프로토타입). 명단 일괄 붙여넣기(1회 파싱, 읽지 못한 줄은 줄 번호·이유 표시) · 48px 큰 포지션 칩 · 하단 고정 `팀 나누기` 바. 기존 `index.html`·`react.html`은 그대로 두고 같은 코어 로직·`lorb1.` 공유 링크를 씁니다(본선 교체 아님).
+  - Mobile: https://htmlpreview.github.io/?https://github.com/ulsangnam/team_balancer/blob/main/mobile.html
 
 ## React 시안 요약 (2026-12-18 · 탈AI 담백한 톤)
 

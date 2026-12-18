@@ -1,0 +1,1347 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>내전 팀 밸런스 — 모바일</title>
+<meta name="description" content="내전 명단을 한 번에 붙여넣고 팀을 나누는 모바일 우선 양식. 설치·로그인 없이 브라우저에서, 저장은 내 기기에만.">
+<meta name="theme-color" content="#FFFFFF">
+<style>
+:root{
+  --ink:#0F172A; --ink2:#334155; --mut:#64748B; --line:#E2E8F0; --line2:#F1F5F9; --soft:#F8FAFC;
+  --blue:#2563EB; --blue-d:#1D4ED8; --blue-t:#EFF6FF; --blue-b:#BFDBFE;
+  --red:#E11D48; --red-d:#BE123C; --red-t:#FFF1F2; --red-b:#FECDD3;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:#FFFFFF; color:var(--ink);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+  font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased; word-break:keep-all;
+}
+button,input,select,textarea{font-family:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #94A3B8;outline-offset:1px}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+
+.wrap{max-width:560px;margin:0 auto;padding:0 12px calc(96px + env(safe-area-inset-bottom))}
+
+/* ---------- 상단 ---------- */
+.hdr{padding:14px 0 12px;border-bottom:1px solid var(--line)}
+.hdr h1{margin:0;font-size:20px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.hdr .sub{margin:4px 0 0;font-size:12.5px;color:var(--mut)}
+.hdr .sub b{font-weight:700;color:var(--ink2)}
+
+/* ---------- 공통 버튼 ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;padding:0 14px;
+  border:1px solid #CBD5E1;border-radius:6px;
+  background:#FFFFFF;color:var(--ink);
+  font-size:14px;font-weight:600;line-height:1;white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:hover{background:var(--soft);border-color:#94A3B8}
+.btn:active{background:var(--line2)}
+.btn-primary{border-color:var(--blue);background:var(--blue);color:#FFFFFF;font-weight:700}
+.btn-primary:hover{background:var(--blue-d);border-color:var(--blue-d)}
+.btn-primary:active{background:#1E40AF}
+.btn-dark{border-color:var(--ink);background:var(--ink);color:#FFFFFF}
+.btn-dark:hover{background:#1E293B;border-color:#1E293B}
+
+/* ---------- 섹션 ---------- */
+.sec{margin-top:20px}
+.sec-head{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  gap:8px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--line);
+}
+.sec-head>div{min-width:0}
+.sec-head h2{margin:0;font-size:16px;font-weight:700;line-height:1.3;letter-spacing:-.01em;color:var(--ink)}
+.sec-head p{margin:2px 0 0;font-size:12px;color:var(--mut)}
+.cnt-inline{margin-left:4px;font-size:13px;font-weight:600;color:var(--mut)}
+
+/* ---------- 알림 ---------- */
+.note{
+  border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin-top:10px;
+  font-size:12.5px;font-weight:600;
+}
+.note-warn{border-color:var(--red-b);background:var(--red-t);color:#9F1239}
+.note-ok{border-color:var(--blue-b);background:var(--blue-t);color:#1E3A8A}
+.note-neutral{background:var(--soft);color:var(--ink2)}
+
+/* ---------- 명단 붙여넣기 ---------- */
+.panel{border:1px solid var(--line);border-radius:6px;background:#FFFFFF;padding:12px}
+#pasteBox{
+  display:block;width:100%;min-height:104px;resize:vertical;
+  border:1px solid var(--line);border-radius:6px;background:var(--soft);
+  padding:10px 12px;color:var(--ink);font-size:16px;line-height:1.5;
+}
+#pasteBox::placeholder{color:#94A3B8}
+#pasteBox:focus{outline:none;border-color:var(--blue);background:#FFFFFF}
+.paste-bar{display:flex;gap:8px;margin-top:8px}
+.paste-bar .btn{flex:1 1 0;min-width:0}
+#btnDemo{flex:2 1 0}
+.paste-status{min-height:18px;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.paste-status.warn{color:#9F1239}
+.paste-issues{margin-top:6px;border:1px solid var(--red-b);background:var(--red-t);border-radius:4px;padding:8px 10px;font-size:12px;line-height:1.5;color:#9F1239}
+.paste-issues .pi-head{font-weight:700}
+.paste-issues ul{margin:4px 0 0;padding-left:16px;list-style:disc}
+.paste-issues li{margin:2px 0;word-break:break-all}
+.paste-issues li b{font-weight:700}
+.paste-help{margin:4px 0 0;font-size:12px;color:var(--mut)}
+.paste-help b{font-weight:700;color:var(--ink2)}
+
+/* ---------- 멤버 카드 ---------- */
+.cards{display:flex;flex-direction:column;gap:8px}
+.mcard{border:1px solid var(--line);border-radius:6px;background:#FFFFFF;padding:10px 12px}
+.mcard.off{background:var(--soft)}
+.mcard.off .mname{color:var(--mut)}
+.mhead{display:flex;align-items:center;gap:6px}
+.mnum{width:16px;flex:none;text-align:right;font-size:11px;font-weight:600;color:#94A3B8;font-variant-numeric:tabular-nums}
+.mname{
+  flex:1 1 0;min-width:0;height:44px;padding:0 8px;
+  border:1px solid var(--line);border-radius:4px;background:#FFFFFF;color:var(--ink);
+  font-size:16px;font-weight:600;
+}
+.mname::placeholder{color:#94A3B8;font-weight:400}
+.mname:focus{outline:none;border-color:var(--blue)}
+.mact{
+  display:inline-flex;align-items:center;gap:4px;flex:none;
+  min-height:44px;padding:0 4px;
+  font-size:11.5px;font-weight:600;color:var(--mut);
+  cursor:pointer;user-select:none;
+}
+.mact input{width:18px;height:18px;margin:0;accent-color:var(--blue);flex:none}
+.del{
+  flex:none;min-width:44px;height:44px;padding:0 4px;
+  border:none;border-radius:4px;background:transparent;color:#94A3B8;
+  font-size:12px;font-weight:600;
+}
+.del:hover{background:var(--red-t);color:var(--red-d)}
+
+.stats{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.srow{display:grid;grid-template-columns:34px minmax(0,1fr) 64px;align-items:center;gap:8px}
+.ptag{
+  display:inline-flex;align-items:center;justify-content:center;
+  height:22px;min-width:34px;padding:0 6px;
+  border-radius:3px;background:#475569;color:#FFFFFF;
+  font-size:11px;font-weight:700;line-height:1;
+}
+.sbar{height:6px;border-radius:2px;background:var(--line);overflow:hidden}
+.sbar>i{display:block;height:100%;border-radius:2px;background:#334155;transition:width .15s linear}
+.scin{
+  width:64px;height:44px;padding:0 2px;
+  border:1px solid var(--line);border-radius:4px;background:#FFFFFF;color:var(--ink);
+  text-align:center;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;
+}
+.scin:focus{outline:none;border-color:var(--blue)}
+.hint{border:1px solid var(--line);border-radius:4px;background:var(--soft);padding:8px 10px;font-size:12px;color:var(--mut)}
+
+.chiphead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.chlab{font-size:11.5px;font-weight:600;color:var(--mut)}
+.prefsel{
+  height:44px;max-width:120px;padding:0 8px;
+  border:1px solid var(--line);border-radius:4px;background:#FFFFFF;
+  color:var(--ink2);font-size:14px;font-weight:600;
+}
+.prefsel:focus{outline:none;border-color:var(--blue)}
+.pchips{display:flex;gap:4px;margin-top:4px}
+.pchip{
+  flex:1 1 0;min-width:0;height:48px;padding:0;
+  border:1px solid var(--line);border-radius:6px;background:#FFFFFF;color:var(--mut);
+  font-size:15px;font-weight:700;line-height:1;
+  user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.pchip:active{background:var(--line2)}
+.pchip.on,.pchip.on:active{border-color:var(--ink);background:var(--ink);color:#FFFFFF}
+
+/* ---------- 빈 상태 ---------- */
+.empty{border:1px solid var(--line);border-radius:6px;background:var(--soft);padding:22px 14px;text-align:center}
+.empty b{display:block;font-size:14px;font-weight:700;color:var(--ink)}
+.empty p{margin:4px 0 0;font-size:12.5px;color:var(--mut)}
+
+/* ---------- 팀 결과 ---------- */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ctab{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:44px;padding:0 12px;margin-bottom:-1px;
+  border:none;border-bottom:2px solid transparent;border-radius:0;background:transparent;
+  color:var(--mut);font-size:13px;font-weight:600;white-space:nowrap;
+}
+.ctab-active{color:var(--ink);font-weight:700;border-bottom-color:var(--blue)}
+.ctab-badge{font-size:11px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
+.ctab-active .ctab-badge{color:var(--blue);font-weight:700}
+
+.vsboard{border:1px solid var(--line);border-radius:8px;background:#FFFFFF;padding:12px 12px 10px}
+.vstop{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
+.vteam{display:flex;flex-direction:column;min-width:0}
+.vteam.red{align-items:flex-end;text-align:right}
+.vteam .vname{font-size:12px;font-weight:700}
+.vteam.blue .vname{color:var(--blue)}
+.vteam.red .vname{color:var(--red)}
+.vteam .vtotal{font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.vteam.blue .vtotal{color:var(--blue)}
+.vteam.red .vtotal{color:var(--red)}
+.vteam .vsub{font-size:11px;font-weight:500;color:var(--mut)}
+.vsmid{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 2px}
+.vsmid .vs{font-size:13px;font-weight:700;color:var(--mut)}
+.vsmid .vdiff{font-size:11px;font-weight:600;color:var(--mut);white-space:nowrap}
+.vsmid .vdiff b{color:var(--ink);font-variant-numeric:tabular-nums}
+.balrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 4px;font-size:11px;font-weight:600;color:var(--mut)}
+.balrow .b-blue{color:var(--blue)}
+.balrow .b-red{color:var(--red)}
+.balrow .b-mid b{color:var(--ink);font-variant-numeric:tabular-nums}
+.baltrack{display:flex;height:8px;width:100%;gap:1px;overflow:hidden;border-radius:2px;background:var(--line)}
+.baltrack .t-blue{display:block;height:100%;background:var(--blue);transition:width .2s}
+.baltrack .t-red{display:block;height:100%;background:var(--red);transition:width .2s}
+.lanes{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.lane-row{display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);align-items:stretch;gap:4px}
+.lane{
+  position:relative;display:flex;align-items:center;gap:6px;min-width:0;
+  padding:6px 8px 11px;border:1px solid var(--line);border-radius:4px;background:#FFFFFF;
+}
+.lane-b{border-left:3px solid var(--blue)}
+.lane-r{border-right:3px solid var(--red);flex-direction:row-reverse;text-align:right}
+.lane-b.win{background:var(--blue-t);border-color:var(--blue-b);border-left-color:var(--blue)}
+.lane-r.win{background:var(--red-t);border-color:var(--red-b);border-right-color:var(--red)}
+.lname{min-width:0;flex:1 1 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+.lscore{flex:none;font-size:13px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
+.lane-b.win .lscore{color:var(--blue);font-weight:700}
+.lane-r.win .lscore{color:var(--red);font-weight:700}
+.lbar{position:absolute;left:8px;right:8px;bottom:4px;height:3px;border-radius:1px;background:var(--line);overflow:hidden}
+.lbar>i{display:block;height:100%;border-radius:1px;transition:width .2s linear}
+.lane-b .lbar>i{background:var(--blue)}
+.lane-r .lbar>i{background:var(--red);margin-left:auto}
+.lpos{display:flex;align-items:center;justify-content:center}
+.lpos .ptag{width:100%;min-width:0;height:22px}
+.vsfoot{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;text-align:center;font-size:11px;color:var(--mut)}
+
+/* ---------- 링크 공유 ---------- */
+.share-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.anon{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:12.5px;font-weight:600;color:var(--ink2);cursor:pointer;user-select:none}
+.anon input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
+.share-btns{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 auto;justify-content:flex-end}
+.share-btns .btn{flex:1 1 auto}
+.linkbox{
+  margin-top:8px;width:100%;height:64px;resize:vertical;
+  border:1px solid var(--line);border-radius:4px;background:var(--soft);
+  padding:8px 10px;color:var(--ink2);font-size:12px;line-height:1.45;
+  font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all;
+}
+.linkbox:focus{outline:none;border-color:var(--blue);background:#FFFFFF}
+.copyhint{margin-top:4px;min-height:16px;font-size:11.5px;font-weight:600;color:var(--mut)}
+.share-note{margin:6px 0 0;font-size:11.5px;color:var(--mut)}
+
+.foot{margin-top:24px;padding-top:10px;border-top:1px solid var(--line);text-align:center;font-size:11.5px;color:var(--mut)}
+.foot .tiny{margin-top:2px;font-size:11px;color:#94A3B8}
+
+/* ---------- 하단 고정 실행 바 ---------- */
+.actionbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:#FFFFFF;border-top:1px solid var(--line);
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+  will-change:transform;
+}
+.actionbar-in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.ab-cnt{flex:none;font-size:12.5px;font-weight:600;color:var(--mut);white-space:nowrap}
+.ab-cnt b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.ab-cnt b.ok{color:var(--ink)}
+.ab-cnt b.ng{color:var(--red)}
+.ab-run{flex:1 1 auto;height:48px;padding:0 16px;font-size:16px}
+
+#match{scroll-margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hdr">
+    <h1>내전 팀 밸런스</h1>
+    <p class="sub">명단을 붙여넣고 <b>팀 나누기</b>를 누르면 점수차가 가장 작은 팀 후보 3개를 뽑습니다.</p>
+  </header>
+
+  <div id="banner" class="note" role="status" hidden></div>
+
+  <main>
+    <!-- ================= 명단 붙여넣기 ================= -->
+    <section class="sec" id="pasteSec">
+      <div class="sec-head">
+        <div>
+          <h2>명단 붙여넣기</h2>
+          <p>카톡·디코 명단을 한 번 붙여넣으면 아래 카드로 바로 채워집니다.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <textarea id="pasteBox" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="done"
+          aria-label="명단 붙여넣기"
+          placeholder="김탑 탑 6&#10;이정글 정글 8&#10;박미드 미드 8.5&#10;… (이름만 10줄도 가능)"></textarea>
+        <div class="paste-bar">
+          <button type="button" id="btnDemo" class="btn">예시 10명 채우기</button>
+          <button type="button" id="btnPasteClear" class="btn">지우기</button>
+        </div>
+        <div id="pasteStatus" class="paste-status" aria-live="polite"></div>
+        <div id="pasteIssues" class="paste-issues" role="alert" hidden></div>
+        <p class="paste-help">한 줄에 한 명: <b>이름 포지션 점수</b> (예: 김탑 탑 6 · 박미드 미드/원딜 8.5/7). 포지션·점수가 없으면 이름만 담기고, 아래 카드에서 고르면 됩니다.</p>
+      </div>
+    </section>
+
+    <!-- ================= 명단 ================= -->
+    <section class="sec" id="lineup">
+      <div class="sec-head">
+        <div>
+          <h2>명단 <span id="rosterCnt" class="cnt-inline"></span></h2>
+          <p>포지션 칩을 누르면 그 포지션 점수 칸이 열립니다.</p>
+        </div>
+        <button type="button" id="btnAdd" class="btn">멤버 추가</button>
+      </div>
+      <div id="members" class="cards"></div>
+      <div id="emptyRoster" class="empty">
+        <b>아직 명단이 비어 있습니다</b>
+        <p>위에 명단을 붙여넣거나 <b>예시 10명 채우기</b>를 눌러 주세요.</p>
+      </div>
+    </section>
+
+    <!-- ================= 팀 결과 ================= -->
+    <section class="sec" id="match">
+      <div class="sec-head">
+        <div>
+          <h2>팀 결과</h2>
+          <p>점수차 최소 + 후보끼리 최소 2명 다르게 · 포지션 자동 배정</p>
+        </div>
+      </div>
+      <div id="runMsg" class="note" role="status" hidden></div>
+      <div id="results" class="results"></div>
+    </section>
+
+    <!-- ================= 링크 공유 ================= -->
+    <section class="sec" id="share">
+      <div class="sec-head">
+        <div>
+          <h2>링크 공유</h2>
+          <p>명단과 점수를 링크 하나로 전달 · 압축이지 암호화는 아님</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="share-row">
+          <label class="anon"><input type="checkbox" id="anon"><span>이름 가리기 (#1~#10)</span></label>
+          <div class="share-btns">
+            <button type="button" id="btnShare" class="btn">공유 링크 만들기</button>
+            <button type="button" id="btnCopyPanel" class="btn btn-dark">복사</button>
+          </div>
+        </div>
+        <textarea id="linkBox" class="linkbox" readonly placeholder="공유 링크를 만들면 여기에 표시됩니다" aria-label="공유 링크"></textarea>
+        <div id="copyHint" class="copyhint"></div>
+        <p class="share-note">링크에는 명단과 점수가 압축·인코딩돼 들어갑니다(암호화 아님 — 받는 사람은 복원 가능). 이름을 숨기려면 ‘이름 가리기’를 켜세요.</p>
+      </div>
+    </section>
+
+    <footer class="foot">
+      무료 · 설치 없음 · 로그인 없음 · 서버 없음 — 모든 계산과 저장은 이 브라우저 안에서만
+      <div class="tiny">모바일 우선 양식 · 기존 버전과 같은 코어 로직 · 공유 링크 lorb1. 호환</div>
+    </footer>
+  </main>
+</div>
+
+<!-- ================= 하단 고정 실행 바 ================= -->
+<div class="actionbar" id="actionbar">
+  <div class="actionbar-in">
+    <div class="ab-cnt" id="abCnt">출전 <b class="ng">0</b> / 10명</div>
+    <button type="button" id="btnRun" class="btn btn-primary ab-run">팀 나누기</button>
+  </div>
+</div>
+
+<!-- ================= 코어 (core.js 원문 그대로) ================= -->
+<script id="core">
+/* 내전 팀 밸런스 — 코어(밸런싱·링크 코덱). DOM 의존 없음. */
+var POSITIONS = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'];
+var POS_KR = { TOP: '탑', JGL: '정글', MID: '미드', ADC: '원딜', SUP: '서폿' };
+var TOL = 0.5;        // 후보 채우기 허용 오차: 최소차 + 0.5 이내
+var MIN_DIFF = 2;     // 후보끼리 최소 2명 다르게
+
+/* ---------- base64url (btoa 없이 동작: 테스트 환경 포함) ---------- */
+var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function b64u(bytes) {
+  var out = '';
+  for (var i = 0; i < bytes.length; i += 3) {
+    var b0 = bytes[i], b1 = i + 1 < bytes.length ? bytes[i + 1] : 0, b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    out += B64[b0 >> 2] + B64[((b0 & 3) << 4) | (b1 >> 4)];
+    if (i + 1 < bytes.length) out += B64[((b1 & 15) << 2) | (b2 >> 6)];
+    if (i + 2 < bytes.length) out += B64[b2 & 63];
+  }
+  return out;
+}
+function unb64u(s) {
+  var out = [], buf = 0, bits = 0;
+  for (var i = 0; i < s.length; i++) {
+    var v = B64.indexOf(s[i]);
+    if (v < 0) throw new Error('base64url 형식 오류');
+    buf = (buf << 6) | v; bits += 6;
+    if (bits >= 8) { bits -= 8; out.push((buf >> bits) & 255); }
+  }
+  return new Uint8Array(out);
+}
+function utf8enc(str) {
+  if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+  var s = unescape(encodeURIComponent(str)), b = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return b;
+}
+function utf8dec(bytes) {
+  if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(bytes);
+  var s = '';
+  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return decodeURIComponent(escape(s));
+}
+
+/* ---------- 공유용 compact 형식 ----------
+ {v:1, p:[포지션], m:[[이름,[가능 idx],[포지션별 점수|null x5], prefIdx|null, active]], g:[대전기록], s:{설정}, t:세대번호} */
+function compact(state) {
+  var anyInactive = state.members.some(function (m) { return m.active === false; });
+  var ms = state.members.map(function (m) {
+    var poss = POSITIONS.map(function (p, i) { return m.possible.indexOf(p) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; });
+    var scs = POSITIONS.map(function (p) { return (m.possible.indexOf(p) >= 0 && m.scores[p] != null && m.scores[p] !== '') ? Number(m.scores[p]) : null; });
+    var row = [m.name, poss, scs, m.pref ? POSITIONS.indexOf(m.pref) : null];
+    if (anyInactive) row.push(m.active !== false);   // 전원 출전이면 4칸(기존 코덱과 호환)
+    return row;
+  });
+  return { v: 1, p: POSITIONS.slice(), m: ms, g: state.matches || [], s: state.settings || { goal: 'bal', tol: TOL, minDiff: MIN_DIFF }, t: state.t || 0 };
+}
+function expand(obj) {
+  if (!obj || obj.v !== 1) throw new Error('지원하지 않는 데이터 버전 ' + (obj && obj.v));
+  if (!Array.isArray(obj.p) || !Array.isArray(obj.m)) throw new Error('데이터 형식 오류');
+  return obj.m.map(function (row, i) {
+    var poss = (row[1] || []).map(function (ix) { return obj.p[ix]; }).filter(function (p) { return POSITIONS.indexOf(p) >= 0; });
+    var scores = {};
+    (row[2] || []).forEach(function (sc, ix) { if (sc != null && obj.p[ix]) scores[obj.p[ix]] = Number(sc); });
+    return {
+      id: 'm' + i + '_' + Math.floor(Math.random() * 1e6),
+      name: String(row[0] == null ? '' : row[0]),
+      possible: poss, scores: scores,
+      pref: row[3] != null && obj.p[row[3]] ? obj.p[row[3]] : null,
+      active: row.length > 4 ? !!row[4] : true
+    };
+  });
+}
+
+/* ---------- 링크 인코딩: lorb1.<b64u(deflate-raw)> / lorb1u.<b64u(raw)> ---------- */
+async function encodeLink(obj) {
+  var raw = utf8enc(JSON.stringify(obj));
+  if (typeof CompressionStream !== 'undefined') {
+    try {
+      var cs = new CompressionStream('deflate-raw');
+      var comp = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(cs)).arrayBuffer());
+      return 'lorb1.' + b64u(comp);
+    } catch (e) { /* 압축 실패 시 무압축 폴백 */ }
+  }
+  return 'lorb1u.' + b64u(raw);
+}
+async function decodeLink(link) {
+  link = String(link || '').trim();
+  var raw;
+  if (link.indexOf('lorb1u.') === 0) {
+    raw = unb64u(link.slice(7));
+  } else if (link.indexOf('lorb1.') === 0) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('이 브라우저는 압축 링크를 읽을 수 없어요');
+    var comp = unb64u(link.slice(6));
+    var ds = new DecompressionStream('deflate-raw');
+    raw = new Uint8Array(await new Response(new Blob([comp]).stream().pipeThrough(ds)).arrayBuffer());
+  } else {
+    throw new Error('알 수 없는 링크 형식이에요');
+  }
+  var obj = JSON.parse(utf8dec(raw));
+  if (obj.v !== 1) throw new Error('지원하지 않는 데이터 버전 ' + obj.v);
+  return obj;
+}
+
+/* ---------- 밸런싱 ---------- */
+function bestForSplit(A, B) {
+  var states = new Map();
+  states.set('0|0', new Map([[0, { s: 0, path: {} }]]));
+  for (var pi = 0; pi < POSITIONS.length; pi++) {
+    var pos = POSITIONS[pi];
+    var nxt = new Map();
+    states.forEach(function (diffs, key) {
+      var parts = key.split('|'), mA = +parts[0], mB = +parts[1];
+      for (var ia = 0; ia < A.length; ia++) {
+        if ((mA >> ia) & 1 || A[ia].possible.indexOf(pos) < 0 || A[ia].scores[pos] == null) continue;
+        var sa = Number(A[ia].scores[pos]);
+        for (var ib = 0; ib < B.length; ib++) {
+          if ((mB >> ib) & 1 || B[ib].possible.indexOf(pos) < 0 || B[ib].scores[pos] == null) continue;
+          var sb = Number(B[ib].scores[pos]);
+          var nk = (mA | (1 << ia)) + '|' + (mB | (1 << ib));
+          var tgt = nxt.get(nk);
+          if (!tgt) { tgt = new Map(); nxt.set(nk, tgt); }
+          var d = Math.round((sa - sb) * 2);
+          diffs.forEach(function (v, pd) {
+            var nd = pd + d, cand = v.s + sa, cur = tgt.get(nd);
+            if (!cur || cand > cur.s) {
+              var np = {};
+              for (var k in v.path) np[k] = v.path[k];
+              np[pos] = [ia, ib];
+              tgt.set(nd, { s: cand, path: np });
+            }
+          });
+        }
+      }
+    });
+    states = nxt;
+    if (!states.size) return null;
+  }
+  var fullKey = ((1 << A.length) - 1) + '|' + ((1 << B.length) - 1);
+  var fin = states.get(fullKey);
+  if (!fin) return null;
+  var best = null;
+  fin.forEach(function (v, d) {
+    var ad = Math.abs(d);
+    if (!best || ad < best.ad) best = { ad: ad, d: d, s: v.s, path: v.path };
+  });
+  if (!best) return null;
+  return { diff: best.ad / 2, sumA: best.s, sumB: best.s - best.d / 2, assign: best.path };
+}
+
+function repairHints(members, lacking) {
+  var hints = [];
+  Object.keys(lacking).forEach(function (p) {
+    var cnt = lacking[p];
+    var scored = members.filter(function (m) { return m.possible.indexOf(p) < 0 && m.scores[p] != null; }).map(function (m) { return m.name; });
+    var noScore = members.filter(function (m) { return m.possible.indexOf(p) < 0 && m.scores[p] == null; }).map(function (m) { return m.name; });
+    var s = POS_KR[p] + ': 가능 ' + cnt + '명(필요 2명)';
+    if (scored.length) s += ' → ' + scored.join(', ') + '는 점수는 있는데 가능 포지션에 없음. 이 중 1명의 가능 표시만 열면 해결';
+    else if (noScore.length) s += ' → 점수까지 새로 넣어야 함(' + noScore.slice(0, 3).join(', ') + ' 등)';
+    hints.push(s);
+  });
+  return hints;
+}
+
+function solve(members) {
+  var n = members.length;
+  if (n !== 10) return { ok: false, reason: '출전 10명을 맞춰주세요. 현재 ' + n + '명이에요.' };
+  for (var i = 0; i < n; i++) {
+    var m = members[i];
+    var has = m.possible.some(function (p) { return m.scores[p] != null; });
+    if (!has) return { ok: false, reason: m.name + ': 가능 포지션에 점수가 하나도 없어요.' };
+  }
+  var need = {};
+  POSITIONS.forEach(function (p) { need[p] = 0; });
+  members.forEach(function (m) { m.possible.forEach(function (p) { if (need[p] != null) need[p]++; }); });
+  var lacking = {};
+  POSITIONS.forEach(function (p) { if (need[p] < 2) lacking[p] = need[p]; });
+  if (Object.keys(lacking).length) return { ok: false, reason: '포지션 인원 부족 — ' + repairHints(members, lacking).join(' / '), lacking: lacking };
+
+  var t0 = Date.now();
+  var others = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  var out = [];
+  var combos = kCombinations(others, 4);   // C(9,4) = 126, 0번 멤버는 항상 A팀(스왑 중복 제거)
+  for (var ci = 0; ci < combos.length; ci++) {
+    var combo = combos[ci];
+    var ia = [0].concat(combo);
+    var A = ia.map(function (ix) { return members[ix]; });
+    var gb = others.filter(function (x) { return combo.indexOf(x) < 0; });
+    var B = gb.map(function (ix) { return members[ix]; });
+    var r = bestForSplit(A, B);
+    if (!r) continue;
+    r.ga = ia; r.gb = gb;
+    r.ta = r.sumA; r.tb = r.sumB;
+    out.push(r);
+  }
+  if (!out.length) return { ok: false, reason: '가능한 배정이 없어요(포지션 제약이 너무 빡빡해요).' };
+  out.sort(function (a, b) { return a.diff - b.diff; });
+  return { ok: true, best: out[0].diff, count: out.length, candidates: out, tol: TOL, ms: Date.now() - t0 };
+}
+
+function kCombinations(arr, k) {
+  var res = [];
+  (function rec(start, cur) {
+    if (cur.length === k) { res.push(cur.slice()); return; }
+    for (var i = start; i < arr.length; i++) { cur.push(arr[i]); rec(i + 1, cur); cur.pop(); }
+  })(0, []);
+  return res;
+}
+
+function pickDiverse(results, k, minDiff, tol) {
+  if (!results || !results.length) return [];
+  k = k || 3; minDiff = minDiff == null ? MIN_DIFF : minDiff; tol = tol == null ? TOL : tol;
+  var picked = [results[0]];
+  var pool = results.slice(1);
+  var base = results[0].diff;
+  function symDiff(a, b) {
+    var sb = {}; b.ga.forEach(function (x) { sb[x] = 1; });
+    var sa = {}; a.ga.forEach(function (x) { sa[x] = 1; });
+    var c = 0;
+    for (var x in sa) if (!sb[x]) c++;
+    for (var y in sb) if (!sa[y]) c++;
+    return c;
+  }
+  while (picked.length < k) {
+    var best = null, bestD = -1;
+    for (var i = 0; i < pool.length; i++) {
+      var r = pool[i];
+      if (r.diff > base + tol + 1e-9) continue;
+      var d = Infinity;
+      for (var j = 0; j < picked.length; j++) d = Math.min(d, symDiff(r, picked[j]));
+      if (d >= minDiff && d > bestD) { best = r; bestD = d; }
+    }
+    if (!best) break;
+    picked.push(best);
+    pool.splice(pool.indexOf(best), 1);
+  }
+  return picked;
+}
+
+/* 케이스 입력(회귀 픽스처) — 파이썬 balancer.py와 동일 */
+function fixtureMembers(rows) {
+  return rows.map(function (row, i) {
+    var scores = {};
+    row[1].forEach(function (p, j) { scores[p] = Number(row[2][j]); });
+    return { id: 'f' + i, name: row[0], possible: row[1].slice(), scores: scores, pref: row[1][0], active: true };
+  });
+}
+var FIXTURES = {
+  normal: [['김탑', ['TOP', 'MID'], [9.0, 6.0]], ['이정글', ['JGL', 'TOP'], [8.0, 6.5]], ['박미드', ['MID', 'ADC'], [8.5, 7.0]], ['최원딜', ['ADC', 'MID'], [8.0, 6.0]], ['정서폿', ['SUP', 'TOP'], [6.0, 4.0]], ['한탑2', ['TOP', 'JGL'], [5.0, 5.5]], ['오정글2', ['JGL', 'MID'], [6.0, 5.0]], ['서미드2', ['MID', 'SUP'], [6.5, 5.5]], ['강원딜2', ['ADC', 'SUP'], [5.5, 4.5]], ['윤서폿2', ['SUP', 'ADC'], [5.0, 4.0]]],
+  tight: [['김탑', ['TOP', 'MID'], [9.0, 6.0]], ['이정글', ['JGL'], [8.0]], ['박미드', ['MID', 'TOP'], [8.5, 6.0]], ['최원딜', ['ADC', 'MID'], [8.0, 6.0]], ['정서폿', ['SUP'], [6.0]], ['한탑2', ['TOP', 'MID'], [5.0, 4.5]], ['오정글2', ['JGL'], [6.0]], ['서미드2', ['MID', 'TOP'], [6.5, 5.0]], ['강원딜2', ['ADC', 'MID'], [5.5, 5.0]], ['윤서폿2', ['SUP'], [5.0]]],
+  ties: (function () { var a = []; for (var i = 1; i <= 10; i++) a.push(['M' + (i < 10 ? '0' : '') + i, POSITIONS.slice(), [5.0, 5.0, 5.0, 5.0, 5.0]]); return a; })(),
+  impossible: [['김탑', ['TOP', 'MID'], [9.0, 6.0]], ['이정글', ['JGL'], [8.0]], ['박미드', ['MID', 'TOP'], [8.5, 6.0]], ['최원딜', ['ADC', 'MID'], [8.0, 6.0]], ['정서폿', ['SUP', 'TOP'], [6.0, 4.0]], ['한탑2', ['TOP'], [5.0], { JGL: 5.0 }], ['오정글2', ['MID', 'ADC'], [6.0, 5.0]], ['서미드2', ['MID', 'SUP'], [6.5, 5.5]], ['강원딜2', ['ADC', 'SUP'], [5.5, 4.5]], ['윤서폿2', ['SUP', 'ADC'], [5.0, 4.0]]]
+};
+function fixture(name) {
+  return FIXTURES[name].map(function (row, i) {
+    var m = fixtureMembers([row.slice(0, 3)])[0];
+    m.id = 'f' + i;
+    if (row[3]) m.scores = Object.assign({}, row[3], m.scores); // 가능 표시 밖 점수(해제 제안용)
+    return m;
+  });
+}
+if (typeof module !== 'undefined') module.exports = { POSITIONS: POSITIONS, compact: compact, expand: expand, encodeLink: encodeLink, decodeLink: decodeLink, solve: solve, pickDiverse: pickDiverse, fixture: fixture, b64u: b64u, unb64u: unb64u };
+</script>
+
+<!-- ================= 스키마·저장소 (schema.js / storage.js 그대로) ================= -->
+<script id="schema-storage">
+/* 대전기록 스키마 — 화면은 아직 단순하게 두고, 기록에 담을 필드만 지금 확정해 lorb.v1(localStorage) 안에 안전하게 보관한다.
+ *
+ * record = {
+ *   id: string,
+ *   date: 'YYYY-MM-DD',                       // 경기 날짜
+ *   winner: 'blue' | 'red' | null,            // 승패 (무승부·미기록은 null)
+ *   teams: {
+ *     blue: [{ memberId, name, position, score }],   // 양 팀 멤버 5명
+ *     red:  [{ memberId, name, position, score }]    // 각자 포지션(position) 포함
+ *   },
+ *   createdAt: string | null
+ * }
+ *
+ * 기존 상태에는 matches: [] 가 이미 있고, 값이 없거나 일부 필드가 비어 있어도 버리지 않고 안전하게 맞춘다.
+ * 서버가 없으므로 기록도 이 기기(localStorage)와 공유 링크(lorb1. 의 g) 범위에만 묶인다.
+ */
+const MATCH_SCHEMA_VERSION = 1;
+const MATCH_POSITIONS = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'];
+const POS_SET = new Set(MATCH_POSITIONS);
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function str(v, max = 32) {
+  return String(v == null ? '' : v).slice(0, max);
+}
+
+function normPlayer(pt, memberById) {
+  if (!pt || typeof pt !== 'object') return null;
+  const position = POS_SET.has(pt.position) ? pt.position : null;
+  if (!position) return null; // 각자 포지션은 기록의 필수 필드
+  const linked = (pt.memberId && memberById && memberById.get(pt.memberId)) || null;
+  const rawScore = pt.score == null || pt.score === '' ? (linked && linked.scores ? linked.scores[position] : null) : pt.score;
+  const sc = rawScore == null || rawScore === '' ? null : Number(rawScore);
+  return {
+    memberId: str(pt.memberId || (linked && linked.id) || '', 64) || null,
+    name: str(pt.name != null ? pt.name : (linked && linked.name) || '', 32),
+    position,
+    score: sc != null && isFinite(sc) ? sc : null,
+  };
+}
+
+function normTeam(arr, memberById) {
+  if (!Array.isArray(arr)) return [];
+  return arr.map((pt) => normPlayer(pt, memberById)).filter(Boolean);
+}
+
+function normalizeMatch(raw, members = []) {
+  if (!raw || typeof raw !== 'object') return null;
+  const memberById = new Map(members.map((m) => [m.id, m]));
+  const teams = raw.teams && typeof raw.teams === 'object' ? raw.teams : {};
+  return {
+    id: str(raw.id || 'g' + Math.random().toString(36).slice(2, 10), 64),
+    date: DATE_RE.test(String(raw.date || '')) ? raw.date : null,
+    winner: raw.winner === 'blue' || raw.winner === 'red' ? raw.winner : null,
+    teams: {
+      blue: normTeam(teams.blue, memberById),
+      red: normTeam(teams.red, memberById),
+    },
+    createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : null,
+  };
+}
+
+function normalizeMatches(raw, members = []) {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((r) => normalizeMatch(r, members)).filter(Boolean);
+}
+
+/** 경기 기록 1건 생성 (다음 업데이트에서 '결과 저장' 버튼이 호출할 형태). */
+function makeMatchRecord({ date = null, winner = null, blue = [], red = [], members = [] } = {}) {
+  const now = new Date().toISOString();
+  return normalizeMatch(
+    {
+      id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      date: date || now.slice(0, 10),
+      winner,
+      teams: { blue, red },
+      createdAt: now,
+    },
+    members
+  );
+}
+
+/** solve() 결과 1개(후보)와 멤버 목록에서 대전기록 레코드를 만든다 — 양 팀 멤버·각자 포지션·점수·승패. */
+function matchFromBoard(result, members, { winner = null, date = null } = {}) {
+  const blue = [];
+  const red = [];
+  if (result && result.assign) {
+    MATCH_POSITIONS.forEach((pos) => {
+      const a = result.assign[pos];
+      if (!a) return;
+      const bm = members[result.ga[a[0]]];
+      const rm = members[result.gb[a[1]]];
+      if (bm) blue.push({ memberId: bm.id, name: bm.name, position: pos, score: bm.scores[pos] });
+      if (rm) red.push({ memberId: rm.id, name: rm.name, position: pos, score: rm.scores[pos] });
+    });
+  }
+  return makeMatchRecord({ date, winner, blue, red, members });
+}
+
+/** 승패 판정 도우미 — 점수차가 아니라 실제 경기 결과(승자)를 사람이 골라 넣는다. */
+function winnerOf(blueWon, redWon) {
+  if (blueWon && !redWon) return 'blue';
+  if (redWon && !blueWon) return 'red';
+  return null;
+}
+
+/* localStorage 'lorb.v1' 로드/저장 — 바닐라 app.js의 규칙을 그대로 옮긴 것 (키·백업·검증 동일). */
+
+const K = 'lorb.v1';
+const KB = 'lorb.backup.v1';
+const KM = 'lorb.meta';
+
+function fresh() {
+  return {
+    v: 1,
+    savedAt: null,
+    settings: { goal: 'bal', tol: TOL, minDiff: MIN_DIFF, tieEpsilon: 0 },
+    positions: POSITIONS.slice(),
+    members: [],
+    matches: [],
+    lastCandidate: null,
+    t: 0,
+  };
+}
+
+function validateFormat(st) {
+  const errs = [];
+  const seen = {};
+  st.members.forEach((m) => {
+    const nm = (m.name || '').trim();
+    if (!nm) errs.push('이름이 빈 멤버가 있어요');
+    else if (seen[nm]) errs.push('이름 중복: ' + nm);
+    seen[nm] = 1;
+    m.possible.forEach((p) => {
+      const raw = m.scores[p];
+      const sc = Number(raw);
+      if (raw === '' || raw == null || !isFinite(sc)) errs.push((nm || '?') + ' ' + POS_KR[p] + ': 점수를 넣어주세요');
+      else if (sc < 1 || sc > 10) errs.push((nm || '?') + ' ' + POS_KR[p] + ': 점수는 1~10');
+      else if (Math.round(sc * 2) !== sc * 2) errs.push((nm || '?') + ' ' + POS_KR[p] + ': 0.5 단위');
+    });
+  });
+  return errs;
+}
+
+function normalizeState(st) {
+  const s = Object.assign(fresh(), st);
+  s.settings = Object.assign({ goal: 'bal', tol: TOL, minDiff: MIN_DIFF, tieEpsilon: 0 }, st.settings || {});
+  s.positions = POSITIONS.slice();
+  s.members = (st.members || []).map((m, i) => {
+    const poss = (m.possible || []).filter((p) => POSITIONS.indexOf(p) >= 0);
+    const scores = {};
+    poss.forEach((p) => {
+      if (m.scores && m.scores[p] != null) scores[p] = m.scores[p];
+    });
+    return {
+      id: m.id || 'm' + i,
+      name: m.name || '',
+      possible: poss,
+      scores,
+      pref: poss.indexOf(m.pref) >= 0 ? m.pref : null,
+      active: m.active !== false,
+    };
+  });
+  s.matches = normalizeMatches(st.matches, s.members);
+  return s;
+}
+
+/** 초기 로드. { state, locked, rawV } 반환. */
+function loadState() {
+  let st = null;
+  try {
+    const raw = localStorage.getItem(K);
+    if (raw) {
+      try { st = JSON.parse(raw); } catch { st = null; }
+    }
+    if (!st) {
+      const b = localStorage.getItem(KB);
+      if (b) st = JSON.parse(b);
+    }
+  } catch {
+    st = null;
+  }
+  if (!st) return { state: fresh(), locked: false, rawV: null };
+  if (st.v > 1) return { state: fresh(), locked: true, rawV: st.v };
+  if (st.v === 1) return { state: normalizeState(st), locked: false, rawV: 1 };
+  return { state: fresh(), locked: false, rawV: null };
+}
+
+/** 저장 시도. { ok } | { skipped, errs } | { error } */
+function saveState(state, locked) {
+  if (locked) return { skipped: true, errs: [] };
+  const errs = validateFormat(state);
+  if (errs.length) return { skipped: true, errs };
+  try {
+    const savedAt = new Date().toISOString();
+    const prev = localStorage.getItem(K);
+    if (prev) localStorage.setItem(KB, prev);
+    const toSave = Object.assign({}, state, { savedAt });
+    localStorage.setItem(K, JSON.stringify(toSave));
+    localStorage.setItem(KM, JSON.stringify({ lastSaved: savedAt, build: 'react-0.1' }));
+    return { ok: true, errs: [], savedAt };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+/** lorb1. 링크의 obj → 상태 패치 (멤버 + 설정 + t + 대전기록 g). 바닐라의 checkHash와 동일 규칙 + g 확장. */
+function applyShared(obj) {
+  const patch = { members: null, settings: null, t: null, matches: null };
+  if (!obj || obj.v !== 1) return patch;
+  patch.members = expand(obj); // core.js의 expand 그대로 사용
+  if (obj.s) patch.settings = Object.assign({}, obj.s);
+  if (obj.t) patch.t = obj.t;
+  if (Array.isArray(obj.g) && obj.g.length) patch.matches = obj.g;
+  return patch;
+}
+</script>
+
+<!-- ================= 명단 붙여넣기 파서 (DOM 의존 없음) ================= -->
+<script id="parse">
+/* 한 줄에 한 명: "이름 포지션 점수" — 예: "김탑 탑 6", "박미드 미드/원딜 8.5/7"
+ * 이름만 있는 줄도 받는다. 쉼표·콜론·탭·괄호·번호 매기기(1. / -)는 구분자로 정리한다. */
+var POS_ALIAS = {
+  '탑': 'TOP', '탑솔': 'TOP', '탑솔러': 'TOP', '탑라이너': 'TOP', 'top': 'TOP',
+  '정글': 'JGL', '정글러': 'JGL', 'jgl': 'JGL', 'jg': 'JGL', 'jungle': 'JGL',
+  '미드': 'MID', '미드라이너': 'MID', 'mid': 'MID',
+  '원딜': 'ADC', '원딜러': 'ADC', '바텀': 'ADC', '봇': 'ADC', 'adc': 'ADC', 'bot': 'ADC', 'ad': 'ADC',
+  '서폿': 'SUP', '서포터': 'SUP', '서포터즈': 'SUP', 'sup': 'SUP', 'supp': 'SUP', 'support': 'SUP'
+};
+function posFromToken(tok) {
+  var k = String(tok == null ? '' : tok).trim().toLowerCase();
+  return POS_ALIAS[k] || null;
+}
+function isScoreToken(tok) {
+  return /^\d+(\.\d+)?$/.test(String(tok || ''));
+}
+/* parseRosterDetailed(text) → { members, issues }
+ * issues: [{ line(1부터), raw(원문 줄), reason }] — 줄을 조용히 빠뜨리지 않고 화면에 그대로 표시한다. */
+function parseRosterDetailed(text) {
+  var out = [];
+  var issues = [];
+  var seenNames = {};
+  var lines = String(text == null ? '' : text).split(/\r?\n/);
+  for (var li = 0; li < lines.length; li++) {
+    var lineNo = li + 1;
+    var rawTrim = String(lines[li]).trim();
+    if (!rawTrim) continue;
+    var raw = rawTrim.replace(/^[-•*▪·]+\s*/, '')
+             .replace(/^\d+\s*[.)]\s*/, '')
+             .replace(/^@+/, '')
+             .replace(/[\[\](){}`"]/g, ' ')
+             .replace(/[,，、|:：\/]+/g, ' ')
+             .replace(/\s[–—~-]\s/g, ' ')
+             .replace(/(\d)점(?=\s|$)/g, '$1')
+             .replace(/\s+/g, ' ')
+             .trim();
+    if (!raw) { issues.push({ line: lineNo, raw: rawTrim, reason: '읽을 수 있는 내용이 없어요.' }); continue; }
+    var toks = raw.split(' ');
+    var nameParts = [], poss = [], nums = [];
+    for (var i = 0; i < toks.length; i++) {
+      var t = toks[i];
+      var p = posFromToken(t);
+      if (p) { if (poss.indexOf(p) < 0) poss.push(p); continue; }
+      if (isScoreToken(t)) { nums.push({ tok: t, val: Number(t) }); continue; }
+      nameParts.push(t);
+    }
+    if (!nameParts.length) {
+      issues.push({ line: lineNo, raw: rawTrim, reason: '이름이 없어요.' });
+      continue;
+    }
+    var name = nameParts.join(' ').trim();
+    if (name.length > 16) {
+      issues.push({ line: lineNo, raw: rawTrim, reason: '이름이 16자를 넘어 "' + name.slice(0, 16) + '"로 잘렸어요.' });
+      name = name.slice(0, 16);
+    }
+    if (seenNames[name]) {
+      issues.push({ line: lineNo, raw: rawTrim, reason: '이름 "' + name + '"이 ' + seenNames[name] + '번째 줄과 중복돼요 — 저장이 보류될 수 있어요.' });
+    } else {
+      seenNames[name] = lineNo;
+    }
+    // 가능 포지션은 적힌 순서 그대로 둔다(선호 포지션 기본값 = 첫 포지션). 코어는 순서와 무관하게 동작한다.
+    var validNums = [];
+    for (var ni = 0; ni < nums.length; ni++) {
+      var nv = nums[ni].val;
+      if (!(nv >= 1 && nv <= 10)) {
+        issues.push({ line: lineNo, raw: rawTrim, reason: '점수 ' + nums[ni].tok + '는 1~10 밖이라 반영하지 않았어요.' });
+      } else if (Math.round(nv * 2) !== nv * 2) {
+        issues.push({ line: lineNo, raw: rawTrim, reason: '점수 ' + nums[ni].tok + '은 0.5 단위가 아니라 반영하지 않았어요.' });
+      } else {
+        validNums.push(nv);
+      }
+    }
+    var scores = {};
+    if (poss.length && validNums.length) {
+      if (validNums.length === 1) {
+        poss.forEach(function (p) { scores[p] = validNums[0]; });
+      } else if (validNums.length <= poss.length) {
+        poss.forEach(function (p, ix) { if (validNums[ix] != null) scores[p] = validNums[ix]; });
+        if (validNums.length < poss.length) {
+          issues.push({ line: lineNo, raw: rawTrim, reason: '포지션은 ' + poss.length + '개인데 점수는 ' + validNums.length + '개라 나머지 포지션 점수는 비어 있어요.' });
+        }
+      } else {
+        poss.forEach(function (p, ix) { scores[p] = validNums[ix]; });
+        issues.push({ line: lineNo, raw: rawTrim, reason: '점수가 포지션보다 많아 뒤의 점수(' + validNums.slice(poss.length).join(', ') + ')는 반영하지 않았어요.' });
+      }
+    } else if (!poss.length && nums.length) {
+      issues.push({ line: lineNo, raw: rawTrim, reason: '포지션이 없어 점수(' + nums.map(function (x) { return x.tok; }).join(', ') + ')를 어느 포지션에 넣을지 알 수 없어요. 점수는 반영하지 않았어요.' });
+    } else if (poss.length && !validNums.length && !nums.length) {
+      issues.push({ line: lineNo, raw: rawTrim, reason: '포지션은 읽었는데 점수가 없어요. 카드에서 점수를 넣어 주세요.' });
+    }
+    out.push({
+      id: 'p' + li + '_' + Math.floor(Math.random() * 1e6),
+      name: name, possible: poss, scores: scores,
+      pref: poss[0] || null, active: true
+    });
+  }
+  return { members: out, issues: issues };
+}
+function parseRoster(text) { return parseRosterDetailed(text).members; }
+var DEMO_TEXT = [
+  '김탑 탑/미드 9/6',
+  '이정글 정글/탑 8/6.5',
+  '박미드 미드/원딜 8.5/7',
+  '최원딜 원딜/미드 8/6',
+  '정서폿 서폿/탑 6/4',
+  '한탑2 탑/정글 5/5.5',
+  '오정글2 정글/미드 6/5',
+  '서미드2 미드/서폿 6.5/5.5',
+  '강원딜2 원딜/서폿 5.5/4.5',
+  '윤서폿2 서폿/원딜 5/4'
+].join('\n');
+</script>
+
+<!-- ================= 화면(DOM) 로직 ================= -->
+<script id="app">
+(function () {
+  var $ = function (sel) { return document.querySelector(sel); };
+  var boot = loadState();
+  var S = boot.state;
+  var locked = boot.locked;
+  var last = { picked: [], members: [], idx: 0 };
+  var bannerKind = null, bannerFromSave = false;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  /* ---------- 알림 ---------- */
+  function setBanner(text, kind, fromSave) {
+    var b = $('#banner');
+    bannerKind = text ? (kind || 'neutral') : null;
+    bannerFromSave = !!fromSave;
+    if (!text) { b.hidden = true; b.textContent = ''; b.className = 'note'; return; }
+    b.hidden = false;
+    b.className = 'note ' + (kind === 'warn' ? 'note-warn' : kind === 'ok' ? 'note-ok' : 'note-neutral');
+    b.textContent = text;
+  }
+
+  /* ---------- 저장: storage.js saveState 그대로 ---------- */
+  function persist() {
+    var r = saveState(S, locked);
+    if (r.error) setBanner('저장 실패: ' + r.error, 'warn', true);
+    else if (r.skipped && r.errs && r.errs.length) setBanner('저장 보류 — ' + r.errs.join(' / '), 'warn', true);
+    else if (r.ok) {
+      if (bannerKind === 'ok' || bannerFromSave) setBanner('');
+    }
+  }
+
+  /* ---------- 인원 표시 ---------- */
+  function renderCount() {
+    var n = S.members.filter(function (m) { return m.active; }).length;
+    $('#abCnt').innerHTML = '출전 <b class="' + (n === 10 ? 'ok' : 'ng') + '">' + n + '</b> / 10명';
+    $('#rosterCnt').textContent = S.members.length ? S.members.length + '명' : '';
+  }
+
+  /* ---------- 멤버 카드 1장 ---------- */
+  function memberHtml(m, idx) {
+    var poss = m.possible;
+    var stats = '';
+    if (poss.length) {
+      stats = POSITIONS.filter(function (p) { return poss.indexOf(p) >= 0; }).map(function (p) {
+        var raw = m.scores[p];
+        var has = raw != null && raw !== '';
+        var n = has ? Number(raw) : NaN;
+        var pct = isFinite(n) ? Math.max(0, Math.min(100, n * 10)) : 0;
+        return '<div class="srow">' +
+          '<span class="ptag">' + POS_KR[p] + '</span>' +
+          '<div class="sbar" role="img" aria-label="' + POS_KR[p] + ' 점수 게이지 ' + (has && isFinite(n) ? n : 0) + '"><i style="width:' + pct + '%"></i></div>' +
+          '<input type="number" class="scin" data-pos="' + p + '" min="1" max="10" step="0.5" inputmode="decimal" enterkeyhint="done" aria-label="' + esc(m.name) + ' ' + POS_KR[p] + ' 점수" value="' + (has ? esc(String(raw)) : '') + '">' +
+        '</div>';
+      }).join('');
+    } else {
+      stats = '<div class="hint">가능 포지션을 아래 칩에서 골라 주세요.</div>';
+    }
+    var pref = '';
+    if (poss.length) {
+      pref = '<select class="prefsel" aria-label="' + esc(m.name) + ' 선호 포지션">' +
+        '<option value="">선호 없음</option>' +
+        poss.map(function (p) { return '<option value="' + p + '"' + (m.pref === p ? ' selected' : '') + '>' + POS_KR[p] + '</option>'; }).join('') +
+      '</select>';
+    }
+    var chips = POSITIONS.map(function (p) {
+      var on = poss.indexOf(p) >= 0;
+      return '<button type="button" class="pchip' + (on ? ' on' : '') + '" data-pos="' + p + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + POS_KR[p] + '</button>';
+    }).join('');
+    return '<div class="mcard' + (m.active ? '' : ' off') + '" data-idx="' + idx + '">' +
+      '<div class="mhead">' +
+        '<span class="mnum" aria-hidden="true">' + (idx + 1) + '</span>' +
+        '<input class="mname" type="text" maxlength="16" placeholder="이름" autocomplete="off" aria-label="멤버 이름" value="' + esc(m.name) + '">' +
+        '<label class="mact"><input type="checkbox" class="mact-cb"' + (m.active ? ' checked' : '') + ' aria-label="' + esc(m.name || (idx + 1)) + ' 출전 여부"><span class="mact-t">' + (m.active ? '출전' : '결장') + '</span></label>' +
+        '<button type="button" class="del" aria-label="삭제">삭제</button>' +
+      '</div>' +
+      '<div class="stats">' + stats + '</div>' +
+      '<div class="chiphead"><span class="chlab">가능 포지션</span>' + pref + '</div>' +
+      '<div class="pchips" role="group" aria-label="' + esc(m.name || (idx + 1)) + ' 가능 포지션">' + chips + '</div>' +
+    '</div>';
+  }
+
+  function renderMembers(focusIdx) {
+    var box = $('#members');
+    box.innerHTML = S.members.map(memberHtml).join('');
+    $('#emptyRoster').hidden = S.members.length > 0;
+    renderCount();
+    if (focusIdx != null) {
+      var el = box.querySelector('.mcard[data-idx="' + focusIdx + '"] .mname');
+      if (el) el.focus();
+    }
+  }
+
+  /* ---------- 붙여넣기 ---------- */
+  var pasteBox = $('#pasteBox');
+  var pasteStatus = $('#pasteStatus');
+  function setPasteStatus(text, warn) {
+    pasteStatus.textContent = text || '';
+    pasteStatus.className = 'paste-status' + (warn ? ' warn' : '');
+  }
+  function clearResults() {
+    last = { picked: [], members: [], idx: 0 };
+    $('#results').innerHTML = emptyStateHtml();
+    var msg = $('#runMsg'); msg.hidden = true; msg.textContent = '';
+  }
+  function renderPasteIssues(issues) {
+    var box = $('#pasteIssues');
+    if (!issues || !issues.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = '<div class="pi-head">읽지 못했거나 확인이 필요한 줄 ' + issues.length + '개</div><ul>' +
+      issues.map(function (it) {
+        return '<li><b>' + it.line + '번째 줄</b> “' + esc(it.raw) + '” — ' + esc(it.reason) + '</li>';
+      }).join('') + '</ul>';
+  }
+  function applyPasteText(text) {
+    var parsed = parseRosterDetailed(text);
+    renderPasteIssues(parsed.issues);
+    if (!parsed.members.length) {
+      if (parsed.issues.length) setPasteStatus('읽은 멤버가 없어요 — 아래 줄을 확인해 주세요.', true);
+      else setPasteStatus('', false);
+      return;
+    }
+    var members = parsed.members;
+    S.members = members;
+    persist();
+    renderMembers();
+    clearResults();
+    var missing = members.filter(function (m) { return !m.possible.length; }).length;
+    var noScore = members.filter(function (m) {
+      return m.possible.length && m.possible.some(function (p) { return m.scores[p] == null || m.scores[p] === ''; });
+    }).length;
+    var msg = members.length + '명 반영됨';
+    if (missing) msg += ' · 포지션 미선택 ' + missing + '명';
+    if (noScore) msg += ' · 점수 미입력 ' + noScore + '명';
+    if (members.length !== 10) msg += ' · 출전 10명으로 맞춰 주세요';
+    else if (!missing && !noScore) msg += ' — 바로 팀 나누기를 누르면 됩니다';
+    setPasteStatus(msg, false);
+  }
+  pasteBox.addEventListener('input', function () { applyPasteText(pasteBox.value); });
+
+  function fillDemo() {
+    if (S.members.length && !confirm('지금 명단을 예시 10명으로 바꿀까요?')) return;
+    pasteBox.value = DEMO_TEXT;
+    applyPasteText(DEMO_TEXT);
+  }
+
+  /* ---------- 카드 이벤트 (위임) ---------- */
+  var membersEl = $('#members');
+  membersEl.addEventListener('input', function (ev) {
+    var t = ev.target, card = t.closest('.mcard'); if (!card) return;
+    var m = S.members[+card.dataset.idx]; if (!m) return;
+    if (t.classList.contains('mname')) {
+      m.name = t.value;
+      persist();
+    } else if (t.classList.contains('scin')) {
+      m.scores[t.dataset.pos] = t.value;
+      var bar = t.closest('.srow') && t.closest('.srow').querySelector('.sbar i');
+      if (bar) {
+        var v = Number(t.value);
+        bar.style.width = (t.value !== '' && isFinite(v) ? Math.max(0, Math.min(100, v * 10)) : 0) + '%';
+      }
+      persist();
+    }
+  });
+  membersEl.addEventListener('change', function (ev) {
+    var t = ev.target, card = t.closest('.mcard'); if (!card) return;
+    var m = S.members[+card.dataset.idx]; if (!m) return;
+    if (t.classList.contains('mact-cb')) {
+      m.active = t.checked;
+      card.classList.toggle('off', !m.active);
+      var lab = card.querySelector('.mact-t');
+      if (lab) lab.textContent = m.active ? '출전' : '결장';
+      persist();
+      renderCount();
+    } else if (t.classList.contains('prefsel')) {
+      m.pref = t.value || null;
+      persist();
+    }
+  });
+  membersEl.addEventListener('click', function (ev) {
+    var t = ev.target.closest('.pchip, .del'); if (!t) return;
+    var card = t.closest('.mcard'); if (!card) return;
+    var idx = +card.dataset.idx, m = S.members[idx]; if (!m) return;
+    if (t.classList.contains('del')) {
+      S.members.splice(idx, 1);
+      persist();
+      renderMembers();
+      return;
+    }
+    var p = t.dataset.pos, k = m.possible.indexOf(p);
+    if (k >= 0) {
+      m.possible.splice(k, 1);
+      delete m.scores[p];
+      if (m.pref === p) m.pref = null;
+    } else {
+      m.possible.push(p);
+      if (!m.pref) m.pref = p;
+    }
+    persist();
+    renderMembers();
+  });
+  $('#btnAdd').addEventListener('click', function () {
+    S.members.push({ id: 'm' + Date.now(), name: '', possible: [], scores: {}, pref: null, active: true });
+    persist();
+    renderMembers(S.members.length - 1);
+  });
+  $('#btnDemo').addEventListener('click', fillDemo);
+  $('#btnPasteClear').addEventListener('click', function () {
+    pasteBox.value = '';
+    setPasteStatus('', false);
+    renderPasteIssues([]);
+    pasteBox.focus();
+  });
+
+  /* ---------- 팀 결과: core.solve + pickDiverse 그대로 ---------- */
+  function emptyStateHtml() {
+    return '<div class="empty">' +
+      '<b>아직 팀을 나누지 않았습니다</b>' +
+      '<p>명단을 채우고 아래 <b>팀 나누기</b>를 누르면 점수차가 가장 작은 팀 후보 3개가 여기에 나옵니다.</p>' +
+    '</div>';
+  }
+  function tabsHtml(picked, idx) {
+    return '<div class="tabs" role="tablist" aria-label="팀 후보">' +
+      picked.map(function (r, i) {
+        return '<button type="button" role="tab" data-cand="' + i + '" aria-selected="' + (i === idx ? 'true' : 'false') + '" class="ctab' + (i === idx ? ' ctab-active' : '') + '">' +
+          '<span>후보 ' + (i + 1) + '</span><span class="ctab-badge">차이 ' + r.diff.toFixed(1) + '</span></button>';
+      }).join('') +
+    '</div>';
+  }
+  function clampPct(v) { return Math.max(0, Math.min(100, v * 10)); }
+  function boardHtml(r, members) {
+    var ta = r.ta, tb = r.tb, diff = r.diff;
+    var total = ta + tb;
+    var pa = total > 0 ? (ta / total) * 100 : 50;
+    var pb = 100 - pa;
+    var bal = total > 0 ? Math.round((1 - diff / total) * 100) : 100;
+    var lanes = POSITIONS.map(function (pos) {
+      var a = r.assign[pos];
+      if (!a) return '';
+      var bm = members[r.ga[a[0]]], rm = members[r.gb[a[1]]];
+      var bs = Number(bm.scores[pos]), rs = Number(rm.scores[pos]);
+      var bwin = bs > rs, rwin = rs > bs;
+      return '<div class="lane-row">' +
+        '<div class="lane lane-b' + (bwin ? ' win' : '') + '">' +
+          '<span class="lname" title="' + esc(bm.name) + '">' + esc(bm.name) + '</span>' +
+          '<span class="lscore">' + bs.toFixed(1) + '</span>' +
+          '<div class="lbar"><i style="width:' + clampPct(bs) + '%"></i></div>' +
+        '</div>' +
+        '<div class="lpos"><span class="ptag">' + POS_KR[pos] + '</span></div>' +
+        '<div class="lane lane-r' + (rwin ? ' win' : '') + '">' +
+          '<span class="lname" title="' + esc(rm.name) + '">' + esc(rm.name) + '</span>' +
+          '<span class="lscore">' + rs.toFixed(1) + '</span>' +
+          '<div class="lbar"><i style="width:' + clampPct(rs) + '%"></i></div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="vsboard">' +
+      '<div class="vstop">' +
+        '<div class="vteam blue"><span class="vname">A팀</span><span class="vtotal">' + ta.toFixed(1) + '</span><span class="vsub">5명</span></div>' +
+        '<div class="vsmid"><span class="vs">vs</span><span class="vdiff">점수차 <b>' + diff.toFixed(1) + '</b>' + (diff === 0 ? ' · 동점' : '') + '</span></div>' +
+        '<div class="vteam red"><span class="vname">B팀</span><span class="vtotal">' + tb.toFixed(1) + '</span><span class="vsub">5명</span></div>' +
+      '</div>' +
+      '<div class="balrow"><span class="b-blue">A팀</span><span class="b-mid">밸런스 <b>' + bal + '%</b></span><span class="b-red">B팀</span></div>' +
+      '<div class="baltrack" role="img" aria-label="A팀 ' + ta.toFixed(1) + ' 대 B팀 ' + tb.toFixed(1) + ', 밸런스 ' + bal + '%">' +
+        '<i class="t-blue" style="width:' + pa.toFixed(2) + '%"></i><i class="t-red" style="width:' + pb.toFixed(2) + '%"></i>' +
+      '</div>' +
+      '<div class="lanes">' + lanes + '</div>' +
+      '<div class="vsfoot">점수차 최소 + 0.5 이내 · 후보끼리 최소 2명 다름</div>' +
+    '</div>';
+  }
+  function renderResultView() {
+    var res = $('#results');
+    if (!last.picked.length) return;
+    res.innerHTML = tabsHtml(last.picked, last.idx) + boardHtml(last.picked[last.idx], last.members);
+  }
+  function scrollToResult() {
+    requestAnimationFrame(function () {
+      var el = $('#match');
+      if (el && el.scrollIntoView) {
+        try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { el.scrollIntoView(); }
+      }
+    });
+  }
+  function run() {
+    var msg = $('#runMsg'), res = $('#results');
+    res.innerHTML = ''; msg.hidden = true;
+    var active = S.members.filter(function (m) { return m.active; });
+    var out = solve(active);
+    if (!out.ok) {
+      msg.hidden = false; msg.className = 'note note-warn';
+      msg.textContent = '팀을 짤 수 없어요 — ' + out.reason;
+      scrollToResult();
+      return;
+    }
+    var picked = pickDiverse(out.candidates, 3);
+    last = { picked: picked, members: active, idx: 0 };
+    renderResultView();
+    msg.hidden = false; msg.className = 'note note-ok';
+    msg.textContent = '점수차 최소 ' + out.best.toFixed(1) + ' · 팀 분할 ' + out.count + '개 검사 · 후보 ' + picked.length + '개' +
+      (picked.length < 3 ? ' (조건을 만족하는 후보가 ' + picked.length + '개뿐이에요 — 억지로 채우지 않았어요)' : '') +
+      ' · ' + out.ms + 'ms';
+    scrollToResult();
+  }
+  $('#btnRun').addEventListener('click', run);
+  $('#results').addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('.ctab') : null;
+    if (!t) return;
+    var i = +t.dataset.cand;
+    if (!last.picked[i]) return;
+    last.idx = i;
+    renderResultView();
+  });
+
+  /* ---------- 링크 공유 ---------- */
+  async function makeShare() {
+    var box = $('#linkBox');
+    var c = compact(S);
+    c.t = (S.t || 0) + 1; S.t = c.t;
+    var anon = $('#anon').checked;
+    if (anon) c.m.forEach(function (row, i) { row[0] = '#' + (i + 1); });
+    persist();
+    try {
+      var base = location.href.split('#')[0];
+      box.value = base + '#d=' + await encodeLink(c);
+      $('#copyHint').textContent = '링크 길이 ' + box.value.length + '자' + (anon ? ' · 이름 익명화됨' : '');
+    } catch (e) {
+      setBanner('링크 만들기 실패: ' + (e && e.message ? e.message : e), 'warn');
+    }
+  }
+  async function copyShare() {
+    var box = $('#linkBox');
+    if (!box.value) await makeShare();
+    if (!box.value) return;
+    try {
+      await navigator.clipboard.writeText(box.value);
+      $('#copyHint').textContent = '복사됨 ✓';
+    } catch (e) {
+      box.select();
+      try { document.execCommand('copy'); $('#copyHint').textContent = '복사됨 ✓'; }
+      catch (e2) { $('#copyHint').textContent = '길게 눌러 복사해 주세요'; }
+    }
+  }
+  $('#btnShare').addEventListener('click', makeShare);
+  $('#btnCopyPanel').addEventListener('click', copyShare);
+
+  /* ---------- 공유 링크(#d=lorb1...) 불러오기 ---------- */
+  async function checkHash() {
+    var h = location.hash || '';
+    if (h.indexOf('#d=') !== 0) return;
+    var raw = decodeURIComponent(h.slice(3));
+    try {
+      var obj = await decodeLink(raw);
+      var patch = applyShared(obj);
+      S.members = patch.members;
+      if (patch.settings) S.settings = Object.assign({}, S.settings, patch.settings);
+      if (patch.t) S.t = patch.t;
+      if (patch.matches) S.matches = normalizeMatches(patch.matches, patch.members);
+      persist();
+      renderMembers();
+      setBanner('공유 링크에서 명단을 불러왔어요. 내 기기에 저장했습니다.', 'ok');
+    } catch (e) {
+      setBanner('공유 링크를 읽지 못했어요: ' + (e && e.message ? e.message : e), 'warn');
+    }
+  }
+  window.addEventListener('hashchange', checkHash);
+
+  /* ---------- 가상 키보드가 올라와도 하단 바가 가려지지 않게 ---------- */
+  (function () {
+    var vv = window.visualViewport;
+    var bar = $('#actionbar');
+    if (!vv || !bar) return;
+    function fit() {
+      var gap = window.innerHeight - vv.height - vv.offsetTop;
+      if (gap > 120) bar.style.transform = 'translateY(-' + Math.round(gap) + 'px)';
+      else bar.style.transform = '';
+    }
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    window.addEventListener('resize', fit);
+  })();
+
+  /* ---------- 초기화 ---------- */
+  if (locked) {
+    setBanner('새 버전(v' + boot.rawV + ')에서 만든 데이터라 덮어쓰지 않아요. 이 화면은 읽기 전용입니다.', 'warn');
+  }
+  renderMembers();
+  $('#results').innerHTML = emptyStateHtml();
+  checkHash();
+})();
+</script>
+</body>
+</html>
