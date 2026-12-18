@@ -105,8 +105,9 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .mname{
   flex:1 1 0;min-width:0;height:44px;padding:0 8px;
   border:1px solid var(--line);border-radius:4px;background:#FFFFFF;color:var(--ink);
-  font-size:16px;font-weight:600;
+  font-size:16px;font-weight:600;text-overflow:ellipsis;
 }
+.mname:focus{text-overflow:clip}
 .mname::placeholder{color:#94A3B8;font-weight:400}
 .mname:focus{outline:none;border-color:var(--blue)}
 .mact{
@@ -140,6 +141,7 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 }
 .scin:focus{outline:none;border-color:var(--blue)}
 .hint{border:1px solid var(--line);border-radius:4px;background:var(--soft);padding:8px 10px;font-size:12px;color:var(--mut)}
+.badhint{margin-top:6px;border:1px solid var(--red-b);border-radius:4px;background:var(--red-t);padding:7px 9px;font-size:11.5px;font-weight:600;line-height:1.45;color:#9F1239}
 
 .chiphead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 .chlab{font-size:11.5px;font-weight:600;color:var(--mut)}
@@ -243,6 +245,9 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 
 .foot{margin-top:24px;padding-top:10px;border-top:1px solid var(--line);text-align:center;font-size:11.5px;color:var(--mut)}
 .foot .tiny{margin-top:2px;font-size:11px;color:#94A3B8}
+.linkbtn{border:none;background:none;padding:4px 2px;color:var(--mut);font-size:11px;text-decoration:underline;cursor:pointer}
+.envprobe{position:fixed;left:-9999px;bottom:0;width:0;height:0;padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none}
+.dbg{position:fixed;left:8px;right:8px;top:8px;z-index:60;background:#0F172A;color:#FFFFFF;border-radius:6px;padding:8px 10px;font:11.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;opacity:.96;pointer-events:none}
 
 /* ---------- 하단 고정 실행 바 ---------- */
 .actionbar{
@@ -294,7 +299,7 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
           구분자: 공백 · 쉼표(,) · 콜론(:) · 탭 · 괄호 · 앞번호(1. ) — 빈 줄은 건너뜁니다.<br>
           점수: 1~10, 0.5 단위 · 점수만 있고 포지션이 없으면 반영하지 않고, 읽지 못한 줄은 줄 번호·원문·이유를 표시합니다.<br>
           포지션 별칭: 탑·탑솔·top / 정글·정글러·jgl·jg·jungle / 미드·mid / 원딜·원딜러·바텀·봇·adc·bot·ad / 서폿·서포터·sup·supp·support (영문 대소문자 무관)<br>
-          중복 이름은 줄 번호로 표시하고, <b>번호 붙이기</b> 버튼으로 김탑(2)처럼 구분할 수 있습니다. 11명 이상은 카드의 출전/결장으로 10명을 고릅니다.
+          중복 이름은 줄 번호로 표시하고, <b>번호 붙이기</b> 버튼으로 김탑(2)처럼 구분할 수 있습니다. 11명 이상은 앞 10명이 출전·나머지는 후보(결장)이며, 출전/결장 상태는 공유 링크에도 담깁니다.
         </div>
       </div>
     </section>
@@ -345,13 +350,13 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
         </div>
         <textarea id="linkBox" class="linkbox" readonly placeholder="공유 링크를 만들면 여기에 표시됩니다" aria-label="공유 링크"></textarea>
         <div id="copyHint" class="copyhint"></div>
-        <p class="share-note">링크에는 명단과 점수가 압축·인코딩돼 들어갑니다(암호화 아님 — 받는 사람은 복원 가능). 이름을 숨기려면 ‘이름 가리기’를 켜세요.</p>
+        <p class="share-note">링크에는 명단과 점수·출전/결장(후보) 상태가 압축·인코딩돼 들어갑니다(암호화 아님 — 받는 사람은 복원 가능). 이름을 숨기려면 ‘이름 가리기’를 켜세요.</p>
       </div>
     </section>
 
     <footer class="foot">
       무료 · 설치 없음 · 로그인 없음 · 서버 없음 — 모든 계산과 저장은 이 브라우저 안에서만
-      <div class="tiny">모바일 우선 양식 · 기존 버전과 같은 코어 로직 · 공유 링크 lorb1. 호환</div>
+      <div class="tiny"><button type="button" id="btnDebug" class="linkbtn">키보드 테스트 모드</button> · 모바일 우선 양식 · 기존 버전과 같은 코어 로직 · 공유 링크 lorb1. 호환</div>
     </footer>
   </main>
 </div>
@@ -363,6 +368,9 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
     <button type="button" id="btnRun" class="btn btn-primary ab-run">팀 나누기</button>
   </div>
 </div>
+
+<div id="envProbe" class="envprobe" aria-hidden="true"></div>
+<div id="debugPanel" class="dbg" role="status" hidden></div>
 
 <!-- ================= 코어 (core.js 원문 그대로) ================= -->
 <script id="core">
@@ -878,7 +886,18 @@ function parseRosterDetailed(text) {
     var raw = rawTrim.replace(/^[-•*▪·]+\s*/, '')
              .replace(/^\d+\s*[.)]\s*/, '')
              .replace(/^@+/, '')
-             .replace(/[\[\](){}`"]/g, ' ')
+             // 괄호: 안이 포지션 별칭이면 구분자로 펼치고(예: 김탑(탑) 6), 이름 뒤에 붙은 숫자 괄호는 이름 일부로 둔다(예: 김탑(2))
+             .replace(/\(([^()]*)\)/g, function (m, inner, off, str) {
+               var parts = inner.split(/[,\/|\s]+/).filter(Boolean);
+               var lower = parts.map(function (x) { return x.toLowerCase(); });
+               var allPos = parts.length && lower.every(function (x) { return !!POS_ALIAS[x]; });
+               var allNum = parts.length && parts.every(isScoreToken);
+               var prev = off > 0 ? str.charAt(off - 1) : ' ';
+               if (allPos) return ' ' + inner + ' ';
+               if (allNum && /\s/.test(prev)) return ' ' + inner + ' ';
+               return m;
+             })
+             .replace(/[\[\]{}`"]/g, ' ')
              .replace(/[,，、|:：\/]+/g, ' ')
              .replace(/\s[–—~-]\s/g, ' ')
              .replace(/(\d)점(?=\s|$)/g, '$1')
@@ -898,51 +917,60 @@ function parseRosterDetailed(text) {
       issues.push({ line: lineNo, raw: rawTrim, reason: '이름이 없어요.' });
       continue;
     }
+    // 이름은 저장 시 자르지 않는다(원문 유지). 긴 이름은 화면 표시에서만 말줄임 처리한다.
     var name = nameParts.join(' ').trim();
-    if (name.length > 16) {
-      issues.push({ line: lineNo, raw: rawTrim, reason: '이름이 16자를 넘어 "' + name.slice(0, 16) + '"로 잘렸어요.' });
-      name = name.slice(0, 16);
-    }
     if (seenNames[name]) {
       issues.push({ line: lineNo, raw: rawTrim, reason: '이름 "' + name + '"이 ' + seenNames[name] + '번째 줄과 중복돼요 — 저장이 보류될 수 있어요.' });
     } else {
       seenNames[name] = lineNo;
     }
     // 가능 포지션은 적힌 순서 그대로 둔다(선호 포지션 기본값 = 첫 포지션). 코어는 순서와 무관하게 동작한다.
-    var validNums = [];
-    for (var ni = 0; ni < nums.length; ni++) {
-      var nv = nums[ni].val;
+    // 점수: 1~10, 0.5 단위. 범위 밖/단위 위반/반영 못 한 점수가 있으면 _badScore 표시(팀 나누기 차단 대상).
+    var valFlags = nums.map(function (x) {
+      var nv = x.val;
       if (!(nv >= 1 && nv <= 10)) {
-        issues.push({ line: lineNo, raw: rawTrim, reason: '점수 ' + nums[ni].tok + '는 1~10 밖이라 반영하지 않았어요.' });
-      } else if (Math.round(nv * 2) !== nv * 2) {
-        issues.push({ line: lineNo, raw: rawTrim, reason: '점수 ' + nums[ni].tok + '은 0.5 단위가 아니라 반영하지 않았어요.' });
-      } else {
-        validNums.push(nv);
+        issues.push({ line: lineNo, raw: rawTrim, reason: '점수 ' + x.tok + '는 1~10 밖이라 반영하지 않았어요.' });
+        return null;
       }
-    }
+      if (Math.round(nv * 2) !== nv * 2) {
+        issues.push({ line: lineNo, raw: rawTrim, reason: '점수 ' + x.tok + '은 0.5 단위가 아니라 반영하지 않았어요.' });
+        return null;
+      }
+      return nv;
+    });
     var scores = {};
-    if (poss.length && validNums.length) {
-      if (validNums.length === 1) {
-        poss.forEach(function (p) { scores[p] = validNums[0]; });
-      } else if (validNums.length <= poss.length) {
-        poss.forEach(function (p, ix) { if (validNums[ix] != null) scores[p] = validNums[ix]; });
-        if (validNums.length < poss.length) {
-          issues.push({ line: lineNo, raw: rawTrim, reason: '포지션은 ' + poss.length + '개인데 점수는 ' + validNums.length + '개라 나머지 포지션 점수는 비어 있어요.' });
-        }
+    var badScore = false;
+    if (poss.length && nums.length) {
+      if (nums.length === 1) {
+        if (valFlags[0] != null) poss.forEach(function (p) { scores[p] = valFlags[0]; });
+        else badScore = true;
       } else {
-        poss.forEach(function (p, ix) { scores[p] = validNums[ix]; });
-        issues.push({ line: lineNo, raw: rawTrim, reason: '점수가 포지션보다 많아 뒤의 점수(' + validNums.slice(poss.length).join(', ') + ')는 반영하지 않았어요.' });
+        var pairN = Math.min(poss.length, nums.length);
+        for (var pi = 0; pi < pairN; pi++) {
+          if (valFlags[pi] != null) scores[poss[pi]] = valFlags[pi];
+          else badScore = true;
+        }
+        if (nums.length > poss.length) {
+          issues.push({ line: lineNo, raw: rawTrim, reason: '점수가 포지션보다 많아 뒤의 점수(' + nums.slice(poss.length).map(function (x) { return x.tok; }).join(', ') + ')는 반영하지 않았어요.' });
+          badScore = true;
+        } else if (nums.length < poss.length) {
+          issues.push({ line: lineNo, raw: rawTrim, reason: '포지션은 ' + poss.length + '개인데 점수는 ' + nums.length + '개라 나머지 포지션 점수는 비어 있어요.' });
+        }
       }
     } else if (!poss.length && nums.length) {
       issues.push({ line: lineNo, raw: rawTrim, reason: '포지션이 없어 점수(' + nums.map(function (x) { return x.tok; }).join(', ') + ')를 어느 포지션에 넣을지 알 수 없어요. 점수는 반영하지 않았어요.' });
-    } else if (poss.length && !validNums.length && !nums.length) {
+      badScore = true;
+    } else if (poss.length && !nums.length) {
       issues.push({ line: lineNo, raw: rawTrim, reason: '포지션은 읽었는데 점수가 없어요. 카드에서 점수를 넣어 주세요.' });
     }
-    out.push({
+    var member = {
       id: 'p' + li + '_' + Math.floor(Math.random() * 1e6),
       name: name, possible: poss, scores: scores,
-      pref: poss[0] || null, active: true
-    });
+      pref: poss[0] || null,
+      active: out.length < 10   // 11명 이상은 입력 순서 앞 10명 출전, 나머지는 후보(결장)
+    };
+    if (badScore) member._badScore = true;
+    out.push(member);
   }
   return { members: out, issues: issues };
 }
@@ -1038,11 +1066,12 @@ var DEMO_TEXT = [
     return '<div class="mcard' + (m.active ? '' : ' off') + '" data-idx="' + idx + '">' +
       '<div class="mhead">' +
         '<span class="mnum" aria-hidden="true">' + (idx + 1) + '</span>' +
-        '<input class="mname" type="text" maxlength="16" placeholder="이름" autocomplete="off" aria-label="멤버 이름" value="' + esc(m.name) + '">' +
+        '<input class="mname" type="text" placeholder="이름" autocomplete="off" aria-label="멤버 이름" value="' + esc(m.name) + '">' +
         '<label class="mact"><input type="checkbox" class="mact-cb"' + (m.active ? ' checked' : '') + ' aria-label="' + esc(m.name || (idx + 1)) + ' 출전 여부"><span class="mact-t">' + (m.active ? '출전' : '결장') + '</span></label>' +
         '<button type="button" class="del" aria-label="삭제">삭제</button>' +
       '</div>' +
       '<div class="stats">' + stats + '</div>' +
+      (m._badScore ? '<div class="badhint">점수 확인 필요 — 1~10(0.5 단위) 밖이라 반영되지 않은 점수가 있어요. 점수를 고치거나 출전을 해제(결장)해 주세요.</div>' : '') +
       '<div class="chiphead"><span class="chlab">가능 포지션</span>' + pref + '</div>' +
       '<div class="pchips" role="group" aria-label="' + esc(m.name || (idx + 1)) + ' 가능 포지션">' + chips + '</div>' +
     '</div>';
@@ -1100,10 +1129,10 @@ var DEMO_TEXT = [
       var name = m.name;
       if (used[name]) {
         var base = name, k = 2;
-        var cand = base.slice(0, Math.max(1, 16 - String(k).length - 2)) + '(' + k + ')';
+        var cand = base + '(' + k + ')';
         while (used[cand] || origNames.indexOf(cand) >= 0) {
           k++;
-          cand = base.slice(0, Math.max(1, 16 - String(k).length - 2)) + '(' + k + ')';
+          cand = base + '(' + k + ')';
         }
         used[cand] = 1; renamed++;
         return Object.assign({}, m, { name: cand });
@@ -1113,12 +1142,12 @@ var DEMO_TEXT = [
     });
     if (!renamed) return;
     pasteBox.value = serializeMembers(next);
-    applyPasteText(pasteBox.value);
+    applyPasteText(pasteBox.value, true);
   }
   $('#pasteIssues').addEventListener('click', function (ev) {
     if (ev.target && ev.target.id === 'btnFixDup') fixDuplicateNames();
   });
-  function applyPasteText(text) {
+  function applyPasteText(text, keepActive) {
     var parsed = parseRosterDetailed(text);
     renderPasteIssues(parsed.issues);
     if (!parsed.members.length) {
@@ -1126,7 +1155,9 @@ var DEMO_TEXT = [
       else setPasteStatus('', false);
       return;
     }
+    var prevActive = keepActive ? S.members.map(function (m) { return m.active; }) : null;
     var members = parsed.members;
+    if (prevActive) members.forEach(function (m, i) { if (i < prevActive.length) m.active = prevActive[i]; });
     S.members = members;
     persist();
     renderMembers();
@@ -1135,11 +1166,15 @@ var DEMO_TEXT = [
     var noScore = members.filter(function (m) {
       return m.possible.length && m.possible.some(function (p) { return m.scores[p] == null || m.scores[p] === ''; });
     }).length;
+    var bad = members.filter(function (m) { return m._badScore; }).length;
+    var candidates = members.filter(function (m) { return !m.active; }).length;
     var msg = members.length + '명 반영됨';
     if (missing) msg += ' · 포지션 미선택 ' + missing + '명';
     if (noScore) msg += ' · 점수 미입력 ' + noScore + '명';
-    if (members.length !== 10) msg += ' · 출전 10명을 맞춰주세요. 현재 ' + members.length + '명';
-    else if (!missing && !noScore) msg += ' — 바로 팀 나누기를 누르면 됩니다';
+    if (bad) msg += ' · 점수 확인 ' + bad + '명(범위 밖 반영 안 됨)';
+    if (members.length > 10) msg += ' · 후보 ' + candidates + '명(결장) — 앞 10명이 출전입니다';
+    else if (members.length < 10) msg += ' · 출전 10명을 맞춰주세요. 현재 ' + members.length + '명';
+    else if (!missing && !noScore && !bad) msg += ' — 바로 팀 나누기를 누르면 됩니다';
     setPasteStatus(msg, false);
   }
   pasteBox.addEventListener('input', function () { applyPasteText(pasteBox.value); });
@@ -1160,9 +1195,14 @@ var DEMO_TEXT = [
       persist();
     } else if (t.classList.contains('scin')) {
       m.scores[t.dataset.pos] = t.value;
+      var v = Number(t.value), okScore = t.value !== '' && isFinite(v) && v >= 1 && v <= 10 && Math.round(v * 2) === v * 2;
+      if (okScore && m._badScore) {           // 점수를 고치면 점수 확인 필요 해제
+        delete m._badScore;
+        var bh = card.querySelector('.badhint');
+        if (bh) bh.remove();
+      }
       var bar = t.closest('.srow') && t.closest('.srow').querySelector('.sbar i');
       if (bar) {
-        var v = Number(t.value);
         bar.style.width = (t.value !== '' && isFinite(v) ? Math.max(0, Math.min(100, v * 10)) : 0) + '%';
       }
       persist();
@@ -1291,6 +1331,14 @@ var DEMO_TEXT = [
     var msg = $('#runMsg'), res = $('#results');
     res.innerHTML = ''; msg.hidden = true;
     var active = S.members.filter(function (m) { return m.active; });
+    var badAct = active.filter(function (m) { return m._badScore; });
+    if (badAct.length) {
+      msg.hidden = false; msg.className = 'note note-warn';
+      msg.textContent = '팀을 나눌 수 없어요 — 점수가 1~10(0.5 단위) 밖이라 반영되지 않은 멤버가 있어요: ' +
+        badAct.map(function (m) { return m.name; }).join(', ') + '. 점수를 고치거나 출전을 해제(결장)해 주세요.';
+      scrollToResult();
+      return;
+    }
     var out = solve(active);
     if (!out.ok) {
       msg.hidden = false; msg.className = 'note note-warn';
@@ -1370,7 +1418,34 @@ var DEMO_TEXT = [
   }
   window.addEventListener('hashchange', checkHash);
 
-  /* ---------- 가상 키보드가 올라와도 하단 바가 가려지지 않게 ---------- */
+  /* ---------- 키보드 테스트 모드 (?debug=1 또는 하단 '키보드 테스트 모드' 버튼) ---------- */
+  var debugOn = /(?:[?&]|#)debug=1(?:&|$)/.test(location.href);
+  function readSafeBottom() {
+    var p = $('#envProbe');
+    return p ? (window.getComputedStyle(p).paddingBottom || '0px') : '0px';
+  }
+  function renderDebug() {
+    var panel = $('#debugPanel');
+    if (!panel) return;
+    if (!debugOn) { panel.hidden = true; panel.textContent = ''; return; }
+    var vv = window.visualViewport;
+    var bar = $('#actionbar').getBoundingClientRect();
+    var vh = vv ? Math.round(vv.height) : null;
+    var vo = vv ? Math.round(vv.offsetTop) : null;
+    var gap = vv ? Math.round(window.innerHeight - vv.height - vv.offsetTop) : 0;
+    var tr = $('#actionbar').style.transform || 'none';
+    panel.hidden = false;
+    panel.textContent = '[키보드 테스트 모드]\n' +
+      'visualViewport.height ' + vh + ' · offsetTop ' + vo + ' · innerHeight ' + window.innerHeight + '\n' +
+      '키보드 gap ' + gap + 'px · 바 transform ' + tr + '\n' +
+      '하단 바 top/bottom ' + Math.round(bar.top) + ' / ' + Math.round(bar.bottom) + ' (h ' + Math.round(bar.height) + ')\n' +
+      'safe-area inset bottom ' + readSafeBottom() + ' · 화면 ' + window.innerWidth + ' x ' + window.innerHeight;
+    panel.setAttribute('data-values', [vh, vo, window.innerHeight, Math.round(bar.top), Math.round(bar.bottom), readSafeBottom()].join('|'));
+  }
+  $('#btnDebug').addEventListener('click', function () { debugOn = !debugOn; renderDebug(); });
+  window.addEventListener('resize', renderDebug);
+
+  /* ---------- 가상 키보드가 올라와도 하단 바가 가려지지 않게 (visualViewport + env safe-area) ---------- */
   (function () {
     var vv = window.visualViewport;
     var bar = $('#actionbar');
@@ -1379,6 +1454,7 @@ var DEMO_TEXT = [
       var gap = window.innerHeight - vv.height - vv.offsetTop;
       if (gap > 120) bar.style.transform = 'translateY(-' + Math.round(gap) + 'px)';
       else bar.style.transform = '';
+      renderDebug();
     }
     vv.addEventListener('resize', fit);
     vv.addEventListener('scroll', fit);
@@ -1391,6 +1467,7 @@ var DEMO_TEXT = [
   }
   renderMembers();
   $('#results').innerHTML = emptyStateHtml();
+  renderDebug();
   checkHash();
 })();
 </script>
