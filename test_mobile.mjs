@@ -766,8 +766,11 @@ await check('티어 ① 티어 없는 기존 lorb1. 공유 링크 호환 — 오
   assert.ok(patch0.members.every(m => ctx.memoTagHtml(ctx.memberMemo({ memoById: mm0 }, m)) === ''));
   const out0 = solve(patch0.members.filter(m => m.active));
   assert.equal(out0.ok, true); assert.equal(out0.best, 0);
-  // 기존에 만들어 둔 실제 예전 링크(preview/mobile-normal.link.txt)도 그대로
-  const prevLink = fs.readFileSync(path.join(BASE, 'preview', 'mobile-normal.link.txt'), 'utf8').trim();
+  // 기존에 만들어 둔 실제 예전 링크(preview/mobile-normal.link.txt) — 저장소 단독 실행에는 preview 폴더가 없으므로 예전 인코더(index 코어)로 같은 링크를 만든다
+  const prevPath = path.join(BASE, 'preview', 'mobile-normal.link.txt');
+  const prevLink = fs.existsSync(prevPath)
+    ? fs.readFileSync(prevPath, 'utf8').trim()
+    : await reactCore.encodeLink(reactCore.compact({ members: ms, matches: [], settings: { goal: 'bal', tol: 0.5, minDiff: 2 }, t: 0 }));
   const prevBack = await decodeLink(prevLink);
   assert.equal(prevBack.r, undefined);
   assert.equal(prevBack.n, undefined);
