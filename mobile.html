@@ -217,6 +217,11 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .baltrack{display:flex;height:8px;width:100%;gap:1px;overflow:hidden;border-radius:2px;background:var(--line)}
 .baltrack .t-blue{display:block;height:100%;background:var(--blue);transition:width .2s}
 .baltrack .t-red{display:block;height:100%;background:var(--red);transition:width .2s}
+.balrow.inc .b-mid,.balrow.inc .b-mid b{color:#92400E}
+.baltrack.inc{background:#FDE68A}
+.baltrack.inc>i{display:block;height:100%;background:#FCD34D}
+.inctag{display:inline-block;margin-top:2px;padding:2px 5px;border:1px solid #FDE68A;border-radius:3px;background:#FFFBEB;color:#92400E;font-size:10.5px;font-weight:700;line-height:1.2;white-space:nowrap}
+.vdiff .vref{font-size:10.5px;font-weight:600;color:#92400E}
 .lanes{display:flex;flex-direction:column;gap:6px;margin-top:12px}
 .lane-row{display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);align-items:stretch;gap:4px}
 .lane{
@@ -1084,11 +1089,14 @@ function boardFromResult(r, members) {
 }
 function boardStats(board) {
   var ta = board.ta, tb = board.tb, diff = board.diff;
+  var ca = board.ca == null ? 5 : board.ca, cb = board.cb == null ? 5 : board.cb;
+  var incomplete = ca < POSITIONS.length || cb < POSITIONS.length;   // 미등록 포지션 포함 → 합계 불완전
   var total = ta + tb;
   var pa = total > 0 ? (ta / total) * 100 : 50;
   var pb = 100 - pa;
-  var bal = total > 0 ? Math.round((1 - diff / total) * 100) : 100;
-  return { ta: ta, tb: tb, diff: diff, total: total, pa: pa, pb: pb, bal: bal, ca: board.ca, cb: board.cb };
+  // 합계 불완전이면 밸런스 %는 계산 보류 — 정상 수치처럼 표시하지 않는다
+  var bal = incomplete ? null : (total > 0 ? Math.round((1 - diff / total) * 100) : 100);
+  return { ta: ta, tb: tb, diff: diff, total: total, pa: pa, pb: pb, bal: bal, ca: ca, cb: cb, incomplete: incomplete };
 }
 function swapSlots(assign, s1, s2) {
   var next = cloneAssign(assign);
@@ -1487,8 +1495,9 @@ function parseBoardShare(x, active) {
       last.picked.map(function (r, i) {
         var bd = last.boards[i];
         var d = bd ? bd.diff : r.diff;
+        var inc = !!(bd && (bd.ca < 5 || bd.cb < 5));
         return '<button type="button" role="tab" data-cand="' + i + '" aria-selected="' + (i === last.idx ? 'true' : 'false') + '" class="ctab' + (i === last.idx ? ' ctab-active' : '') + '">' +
-          '<span>후보 ' + (i + 1) + '</span><span class="ctab-badge">차이 ' + d.toFixed(1) + '</span></button>';
+          '<span>후보 ' + (i + 1) + '</span><span class="ctab-badge"' + (inc ? ' title="합계 불완전(미등록 포지션 포함) — 참고용"' : '') + '>차이 ' + d.toFixed(1) + (inc ? '*' : '') + '</span></button>';
       }).join('') +
     '</div>';
   }
@@ -1532,7 +1541,7 @@ function parseBoardShare(x, active) {
   function boardHtml(board, members) {
     var st = boardStats(board);
     var ta = st.ta, tb = st.tb, diff = st.diff, pa = st.pa, pb = st.pb, bal = st.bal;
-    var ca = st.ca == null ? 5 : st.ca, cb = st.cb == null ? 5 : st.cb;
+    var ca = st.ca, cb = st.cb, inc = st.incomplete;
     var laneData = boardLanes(board, members);
     var anyMissing = laneData.some(function (l) { return l.aMissing || l.bMissing; });
     var lanes = laneData.map(function (l) {
@@ -1544,19 +1553,24 @@ function parseBoardShare(x, active) {
     }).join('');
     var subA = ca === 5 ? '5명' : ca + '명 기준';
     var subB = cb === 5 ? '5명' : cb + '명 기준';
+    var diffHtml = '점수차 <b>' + diff.toFixed(1) + '</b>' + (inc ? '<span class="vref"> (참고)</span>' : (diff === 0 ? ' · 동점' : ''));
+    var balHtml = inc
+      ? '<div class="balrow inc"><span class="b-blue">A팀</span><span class="b-mid">밸런스 <b>계산 보류</b> · 합계 불완전</span><span class="b-red">B팀</span></div>' +
+        '<div class="baltrack inc" role="img" aria-label="합계 불완전(미등록 포지션 포함) — 밸런스 계산 보류"><i style="width:100%"></i></div>'
+      : '<div class="balrow"><span class="b-blue">A팀</span><span class="b-mid">밸런스 <b>' + bal + '%</b></span><span class="b-red">B팀</span></div>' +
+        '<div class="baltrack" role="img" aria-label="A팀 ' + ta.toFixed(1) + ' 대 B팀 ' + tb.toFixed(1) + ', 밸런스 ' + bal + '%">' +
+          '<i class="t-blue" style="width:' + pa.toFixed(2) + '%"></i><i class="t-red" style="width:' + pb.toFixed(2) + '%"></i>' +
+        '</div>';
     return '<div class="vsboard">' +
       '<div class="vstop">' +
         '<div class="vteam blue"><span class="vname">A팀</span><span class="vtotal">' + ta.toFixed(1) + '</span><span class="vsub">' + subA + '</span></div>' +
-        '<div class="vsmid"><span class="vs">vs</span><span class="vdiff">점수차 <b>' + diff.toFixed(1) + '</b>' + (diff === 0 ? ' · 동점' : '') + '</span></div>' +
+        '<div class="vsmid"><span class="vs">vs</span><span class="vdiff">' + diffHtml + '</span>' + (inc ? '<span class="inctag">합계 불완전</span>' : '') + '</div>' +
         '<div class="vteam red"><span class="vname">B팀</span><span class="vtotal">' + tb.toFixed(1) + '</span><span class="vsub">' + subB + '</span></div>' +
       '</div>' +
-      '<div class="balrow"><span class="b-blue">A팀</span><span class="b-mid">밸런스 <b>' + bal + '%</b></span><span class="b-red">B팀</span></div>' +
-      '<div class="baltrack" role="img" aria-label="A팀 ' + ta.toFixed(1) + ' 대 B팀 ' + tb.toFixed(1) + ', 밸런스 ' + bal + '%' + (anyMissing ? ', 미등록 포지션 제외 ' + ca + '명 대 ' + cb + '명 기준' : '') + '">' +
-        '<i class="t-blue" style="width:' + pa.toFixed(2) + '%"></i><i class="t-red" style="width:' + pb.toFixed(2) + '%"></i>' +
-      '</div>' +
+      balHtml +
       swapBoxHtml(board, members) +
       '<div class="lanes">' + lanes + '</div>' +
-      (anyMissing ? '<div class="fbfoot">* 미등록 포지션은 점수 없음(-)으로 표시하고 팀 합계에서 제외했어요 — A팀 ' + ca + '명 · B팀 ' + cb + '명 기준.</div>' : '') +
+      (anyMissing ? '<div class="fbfoot">* 미등록 포지션은 점수 없음(-)으로 표시하고 팀 합계에서 제외했어요 — A팀 ' + ca + '명 · B팀 ' + cb + '명 기준. 합계 불완전(미등록 포지션 포함)이라 밸런스 %는 계산 보류예요.</div>' : '') +
       '<div class="vsfoot">점수차 최소 + 0.5 이내 · 후보끼리 최소 2명 다름</div>' +
     '</div>';
   }
@@ -1641,10 +1655,12 @@ function parseBoardShare(x, active) {
     var miss = [];
     if (r.p1Score.missing) miss.push(m1.name + '→' + POS_KR[s2.pos] + ' 미등록');
     if (r.p2Score.missing) miss.push(m2.name + '→' + POS_KR[s1.pos] + ' 미등록');
+    var incNow = board.ca < 5 || board.cb < 5;
     board.lastMsg = { kind: miss.length ? 'warn' : 'ok',
       text: '자리 바뀜 — ' + m1.name + '(' + slotKr(s1) + ') ↔ ' + m2.name + '(' + slotKr(s2) + ')' +
         (miss.length ? ' · 점수 없음: ' + miss.join(', ') + ' (합계 제외)' : '') +
-        ' · 점수차 ' + r.before.toFixed(1) + ' → ' + r.after.toFixed(1) };
+        (incNow ? ' · 합계 불완전(밸런스 계산 보류)' : '') +
+        ' · 점수차 ' + r.before.toFixed(1) + ' → ' + r.after.toFixed(1) + (incNow ? ' (참고)' : '') };
     renderResultView();
   }
   $('#results').addEventListener('click', function (ev) {
@@ -1739,7 +1755,8 @@ function parseBoardShare(x, active) {
     syncBoard(bd, active);
     last = { picked: picked, members: active, idx: idx, boards: boards };
     pick = null;
-    bd.lastMsg = { kind: 'ok', text: '공유 링크의 교체된 배정을 불러왔어요 — 점수차 ' + bd.diff.toFixed(1) };
+    var incR = bd.ca < 5 || bd.cb < 5;
+    bd.lastMsg = { kind: incR ? 'warn' : 'ok', text: '공유 링크의 교체된 배정을 불러왔어요 — 점수차 ' + bd.diff.toFixed(1) + (incR ? ' (참고) · 합계 불완전(미등록 포지션 포함) — 밸런스 계산 보류' : '') };
     var msg = $('#runMsg'); msg.hidden = true; msg.textContent = '';
     renderResultView();
     scrollToResult();
