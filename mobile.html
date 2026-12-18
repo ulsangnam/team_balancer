@@ -90,6 +90,8 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .paste-issues ul{margin:4px 0 0;padding-left:16px;list-style:disc}
 .paste-issues li{margin:2px 0;word-break:break-all}
 .paste-issues li b{font-weight:700}
+.fixdup{margin-top:8px;width:100%;min-height:44px;border-color:#FECDD3;background:#FFFFFF;color:#9F1239;font-size:13px}
+.fixdup:hover{background:#FFF1F2;border-color:#9F1239;color:#9F1239}
 .paste-help{margin:6px 0 0;font-size:12px;line-height:1.55;color:var(--mut)}
 .paste-help b{font-weight:700;color:var(--ink2)}
 
@@ -166,14 +168,18 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 /* ---------- 팀 결과 ---------- */
 .tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .ctab{
-  display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  min-height:44px;padding:0 12px;margin-bottom:-1px;
+  display:inline-flex;flex:1 1 0;min-width:0;align-items:center;justify-content:center;gap:4px;
+  min-height:44px;padding:0 8px;margin-bottom:-1px;
   border:none;border-bottom:2px solid transparent;border-radius:0;background:transparent;
   color:var(--mut);font-size:13px;font-weight:600;white-space:nowrap;
 }
 .ctab-active{color:var(--ink);font-weight:700;border-bottom-color:var(--blue)}
 .ctab-badge{font-size:11px;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
 .ctab-active .ctab-badge{color:var(--blue);font-weight:700}
+@media (max-width:380px){
+  .ctab{padding:0 4px;gap:3px;font-size:12.5px}
+  .ctab-badge{font-size:10.5px}
+}
 
 .vsboard{border:1px solid var(--line);border-radius:8px;background:#FFFFFF;padding:12px 12px 10px}
 .vstop{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
@@ -286,7 +292,9 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
         <div class="paste-help">
           <b>입력 형식</b> · 한 줄에 한 명 <b>이름 포지션 점수</b> (예: 김탑 탑 6, 이름만 써도 됨 · 복수 포지션은 탑/미드 9/6)<br>
           구분자: 공백 · 쉼표(,) · 콜론(:) · 탭 · 괄호 · 앞번호(1. ) — 빈 줄은 건너뜁니다.<br>
-          점수만 있고 포지션이 없으면 반영하지 않고, 읽지 못한 줄은 줄 번호·원문·이유를 아래에 표시합니다.
+          점수: 1~10, 0.5 단위 · 점수만 있고 포지션이 없으면 반영하지 않고, 읽지 못한 줄은 줄 번호·원문·이유를 표시합니다.<br>
+          포지션 별칭: 탑·탑솔·top / 정글·정글러·jgl·jg·jungle / 미드·mid / 원딜·원딜러·바텀·봇·adc·bot·ad / 서폿·서포터·sup·supp·support (영문 대소문자 무관)<br>
+          중복 이름은 줄 번호로 표시하고, <b>번호 붙이기</b> 버튼으로 김탑(2)처럼 구분할 수 있습니다. 11명 이상은 카드의 출전/결장으로 10명을 고릅니다.
         </div>
       </div>
     </section>
@@ -1067,11 +1075,49 @@ var DEMO_TEXT = [
     var box = $('#pasteIssues');
     if (!issues || !issues.length) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
+    var hasDup = issues.some(function (it) { return it.reason.indexOf('중복') >= 0; });
     box.innerHTML = '<div class="pi-head">읽지 못했거나 확인이 필요한 줄 ' + issues.length + '개</div><ul>' +
       issues.map(function (it) {
         return '<li><b>' + it.line + '번째 줄</b> “' + esc(it.raw) + '” — ' + esc(it.reason) + '</li>';
-      }).join('') + '</ul>';
+      }).join('') + '</ul>' +
+      (hasDup ? '<button type="button" class="btn fixdup" id="btnFixDup">중복 이름에 번호 붙이기 (예: 김탑 → 김탑(2))</button>' : '');
   }
+  function serializeMembers(ms) {
+    return ms.map(function (m) {
+      var parts = [m.name];
+      if (m.possible.length) {
+        parts.push(m.possible.map(function (p) { return POS_KR[p]; }).join('/'));
+        var sc = m.possible.map(function (p) { return (m.scores[p] == null || m.scores[p] === '') ? '' : String(m.scores[p]); });
+        if (sc.some(function (x) { return x !== ''; })) parts.push(sc.join('/'));
+      }
+      return parts.join(' ');
+    }).join('\n');
+  }
+  function fixDuplicateNames() {
+    var used = {}, renamed = 0;
+    var origNames = S.members.map(function (x) { return x.name; });
+    var next = S.members.map(function (m) {
+      var name = m.name;
+      if (used[name]) {
+        var base = name, k = 2;
+        var cand = base.slice(0, Math.max(1, 16 - String(k).length - 2)) + '(' + k + ')';
+        while (used[cand] || origNames.indexOf(cand) >= 0) {
+          k++;
+          cand = base.slice(0, Math.max(1, 16 - String(k).length - 2)) + '(' + k + ')';
+        }
+        used[cand] = 1; renamed++;
+        return Object.assign({}, m, { name: cand });
+      }
+      used[name] = 1;
+      return m;
+    });
+    if (!renamed) return;
+    pasteBox.value = serializeMembers(next);
+    applyPasteText(pasteBox.value);
+  }
+  $('#pasteIssues').addEventListener('click', function (ev) {
+    if (ev.target && ev.target.id === 'btnFixDup') fixDuplicateNames();
+  });
   function applyPasteText(text) {
     var parsed = parseRosterDetailed(text);
     renderPasteIssues(parsed.issues);
