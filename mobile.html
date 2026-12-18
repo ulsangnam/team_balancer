@@ -95,6 +95,18 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .paste-help{margin:6px 0 0;font-size:12px;line-height:1.55;color:var(--mut)}
 .paste-help b{font-weight:700;color:var(--ink2)}
 
+/* ---------- 출전/후보 한눈에 ---------- */
+.summary{border:1px solid var(--line);border-radius:6px;background:var(--soft);padding:10px 12px;margin-bottom:8px}
+.summary-head{font-size:12.5px;font-weight:600;color:var(--ink2)}
+.summary-head b{font-weight:800;color:var(--ink)}
+.summary-head span{font-weight:500;color:var(--mut)}
+.togs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tog{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:#FFFFFF;color:var(--mut);font-size:13px;font-weight:600;line-height:1}
+.tog .tog-n{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tog .tog-s{flex:none;font-size:11px;font-weight:700}
+.tog.on{border-color:var(--ink);background:var(--ink);color:#FFFFFF}
+.tog.off{background:#FFFFFF;color:var(--mut)}
+
 /* ---------- 멤버 카드 ---------- */
 .cards{display:flex;flex-direction:column;gap:8px}
 .mcard{border:1px solid var(--line);border-radius:6px;background:#FFFFFF;padding:10px 12px}
@@ -245,7 +257,6 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 
 .foot{margin-top:24px;padding-top:10px;border-top:1px solid var(--line);text-align:center;font-size:11.5px;color:var(--mut)}
 .foot .tiny{margin-top:2px;font-size:11px;color:#94A3B8}
-.linkbtn{border:none;background:none;padding:4px 2px;color:var(--mut);font-size:11px;text-decoration:underline;cursor:pointer}
 .envprobe{position:fixed;left:-9999px;bottom:0;width:0;height:0;padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none}
 .dbg{position:fixed;left:8px;right:8px;top:8px;z-index:60;background:#0F172A;color:#FFFFFF;border-radius:6px;padding:8px 10px;font:11.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;opacity:.96;pointer-events:none}
 
@@ -261,6 +272,7 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 .ab-cnt b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
 .ab-cnt b.ok{color:var(--ink)}
 .ab-cnt b.ng{color:var(--red)}
+.ab-cand{font-weight:600;color:var(--mut)}
 .ab-run{flex:1 1 auto;height:48px;padding:0 16px;font-size:16px}
 
 #match{scroll-margin-top:8px}
@@ -313,6 +325,7 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
         </div>
         <button type="button" id="btnAdd" class="btn">멤버 추가</button>
       </div>
+      <div id="activeSummary" class="summary" hidden></div>
       <div id="members" class="cards"></div>
       <div id="emptyRoster" class="empty">
         <b>아직 명단이 비어 있습니다</b>
@@ -356,7 +369,7 @@ input[type="number"]{-moz-appearance:textfield;appearance:textfield}
 
     <footer class="foot">
       무료 · 설치 없음 · 로그인 없음 · 서버 없음 — 모든 계산과 저장은 이 브라우저 안에서만
-      <div class="tiny"><button type="button" id="btnDebug" class="linkbtn">키보드 테스트 모드</button> · 모바일 우선 양식 · 기존 버전과 같은 코어 로직 · 공유 링크 lorb1. 호환</div>
+      <div class="tiny">모바일 우선 양식 · 기존 버전과 같은 코어 로직 · 공유 링크 lorb1. 호환</div>
     </footer>
   </main>
 </div>
@@ -1029,8 +1042,24 @@ var DEMO_TEXT = [
   /* ---------- 인원 표시 ---------- */
   function renderCount() {
     var n = S.members.filter(function (m) { return m.active; }).length;
-    $('#abCnt').innerHTML = '출전 <b class="' + (n === 10 ? 'ok' : 'ng') + '">' + n + '</b> / 10명';
+    var cand = S.members.length - n;
+    $('#abCnt').innerHTML = '출전 <b class="' + (n === 10 ? 'ok' : 'ng') + '">' + n + '</b> / 10명' +
+      (cand > 0 ? ' <span class="ab-cand">· 후보 ' + cand + '명</span>' : '');
     $('#rosterCnt').textContent = S.members.length ? S.members.length + '명' : '';
+  }
+  function renderSummary() {
+    var box = $('#activeSummary');
+    if (!S.members.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    var active = S.members.filter(function (m) { return m.active; }).length;
+    var cand = S.members.length - active;
+    box.innerHTML = '<div class="summary-head">출전 <b>' + active + '</b>명' + (cand ? ' · 후보 <b>' + cand + '</b>명' : '') +
+      ' <span>— 이름을 한 번 누르면 출전/후보가 바뀝니다</span></div>' +
+      '<div class="togs" role="group" aria-label="출전 후보 전환">' +
+      S.members.map(function (m, i) {
+        return '<button type="button" class="tog ' + (m.active ? 'on' : 'off') + '" data-idx="' + i + '" aria-pressed="' + (m.active ? 'true' : 'false') + '" title="' + esc(m.name) + '">' +
+          '<span class="tog-n">' + esc(m.name || ('멤버 ' + (i + 1))) + '</span><span class="tog-s">' + (m.active ? '출전' : '후보') + '</span></button>';
+      }).join('') + '</div>';
   }
 
   /* ---------- 멤버 카드 1장 ---------- */
@@ -1081,6 +1110,7 @@ var DEMO_TEXT = [
     var box = $('#members');
     box.innerHTML = S.members.map(memberHtml).join('');
     $('#emptyRoster').hidden = S.members.length > 0;
+    renderSummary();
     renderCount();
     if (focusIdx != null) {
       var el = box.querySelector('.mcard[data-idx="' + focusIdx + '"] .mname');
@@ -1217,6 +1247,7 @@ var DEMO_TEXT = [
       var lab = card.querySelector('.mact-t');
       if (lab) lab.textContent = m.active ? '출전' : '결장';
       persist();
+      renderSummary();
       renderCount();
     } else if (t.classList.contains('prefsel')) {
       m.pref = t.value || null;
@@ -1249,6 +1280,15 @@ var DEMO_TEXT = [
     S.members.push({ id: 'm' + Date.now(), name: '', possible: [], scores: {}, pref: null, active: true });
     persist();
     renderMembers(S.members.length - 1);
+  });
+  $('#activeSummary').addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('.tog') : null;
+    if (!t) return;
+    var idx = +t.dataset.idx, m = S.members[idx];
+    if (!m) return;
+    m.active = !m.active;
+    persist();
+    renderMembers();
   });
   $('#btnDemo').addEventListener('click', fillDemo);
   $('#btnPasteClear').addEventListener('click', function () {
@@ -1418,8 +1458,8 @@ var DEMO_TEXT = [
   }
   window.addEventListener('hashchange', checkHash);
 
-  /* ---------- 키보드 테스트 모드 (?debug=1 또는 하단 '키보드 테스트 모드' 버튼) ---------- */
-  var debugOn = /(?:[?&]|#)debug=1(?:&|$)/.test(location.href);
+  /* ---------- 키보드 테스트 모드 (?debug=1 쿼리 파라미터로만 켜짐) ---------- */
+  var debugOn = /(?:[?&]|#)debug=1(?:&|$)/.test(location.href);   // 키보드 테스트 모드는 쿼리 파라미터로만 켠다(평소 비노출)
   function readSafeBottom() {
     var p = $('#envProbe');
     return p ? (window.getComputedStyle(p).paddingBottom || '0px') : '0px';
@@ -1442,7 +1482,6 @@ var DEMO_TEXT = [
       'safe-area inset bottom ' + readSafeBottom() + ' · 화면 ' + window.innerWidth + ' x ' + window.innerHeight;
     panel.setAttribute('data-values', [vh, vo, window.innerHeight, Math.round(bar.top), Math.round(bar.bottom), readSafeBottom()].join('|'));
   }
-  $('#btnDebug').addEventListener('click', function () { debugOn = !debugOn; renderDebug(); });
   window.addEventListener('resize', renderDebug);
 
   /* ---------- 가상 키보드가 올라와도 하단 바가 가려지지 않게 (visualViewport + env safe-area) ---------- */
