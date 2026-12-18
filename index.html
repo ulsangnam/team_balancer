@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내전 팀 밸런스</title>
+<meta name="description" content="내전 명단과 포지션별 점수를 넣으면 팀 후보 3개를 뽑아주는 무료 도구. 설치 없이 브라우저에서, 저장은 내 기기에만.">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--line:#dfe3e8;--tx:#1b1f24;--mut:#667085;--pri:#2563eb;--pri2:#1d4ed8;--ok:#067647;--warn:#b42318;--chip:#eef2f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:15px;line-height:1.45}
+header{padding:22px 16px 10px;max-width:860px;margin:0 auto}
+h1{margin:0 0 4px;font-size:24px;letter-spacing:-.02em}
+.sub{margin:0;color:var(--mut);font-size:13px}
+main{max-width:860px;margin:0 auto;padding:8px 16px 64px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+h2{font-size:16px;margin:0 0 10px}
+.sechead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.sechead h2{margin:0}
+#cnt{font-weight:600;font-size:13px;margin-left:6px}
+#cnt.ok{color:var(--ok)} #cnt.ng{color:var(--warn)}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 11px;color:var(--tx)}
+button:hover{border-color:#b9c2cf}
+.primary{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:700}
+.primary:hover{background:var(--pri2);border-color:var(--pri2)}
+.big{width:100%;padding:13px;font-size:17px}
+.banner{max-width:860px;margin:8px auto 0;padding:9px 14px;border-radius:10px;font-size:13px;background:#eef2f7;color:var(--tx)}
+.banner.warn{background:#fee4e2;color:#912018}
+.banner.ok{background:#dcfae6;color:#05603a}
+.mcard{border:1px solid var(--line);border-radius:11px;padding:10px;margin:8px 0;background:#fbfcfd}
+.mcard.off{opacity:.55}
+.mrow{display:flex;gap:8px;align-items:center}
+.mname{flex:1;min-width:0;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px}
+.act{font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.del{border:none;background:transparent;color:#98a2b3;font-size:16px;padding:4px 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{padding:5px 10px;border-radius:999px;background:var(--chip);border:1px solid transparent;font-size:13px}
+.chip.on{background:#dbeafe;border-color:#93c5fd;color:#1e40af;font-weight:700}
+.scores{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.score{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut)}
+.scin{width:64px;font:inherit;padding:5px 6px;border:1px solid var(--line);border-radius:7px;text-align:center}
+.pref{margin-top:8px}
+.prefsel{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:7px;font-size:13px;background:#fff}
+.hint{color:var(--mut);font-size:13px;margin-top:8px}
+.msg{margin:10px 0 0;padding:9px 11px;border-radius:9px;font-size:13px}
+.msg.warn{background:#fee4e2;color:#912018}
+.msg.ok{background:#eef2f7;color:#344054}
+.cand{border:1px solid var(--line);border-radius:12px;padding:11px;margin-top:10px;background:#fff}
+.candhead{font-size:14px;margin-bottom:8px}
+.diff{color:var(--mut);font-size:13px;margin-left:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.team{border-radius:9px;padding:8px;background:#f8fafc}
+.team.a{background:#eff6ff}
+.team.b{background:#fef2f2}
+.teamhead{font-weight:800;font-size:13px;margin-bottom:4px}
+.prow{display:flex;gap:6px;font-size:13px;padding:3px 0;border-bottom:1px dashed #e4e7ec}
+.prow:last-child{border-bottom:none}
+.pos{width:34px;color:var(--mut);flex:none}
+.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.pt{flex:none;font-variant-numeric:tabular-nums}
+.note{color:var(--mut);font-size:12px;margin:8px 0 0}
+#linkBox{width:100%;height:74px;margin-top:8px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;word-break:break-all}
+.row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#copyHint{font-size:12px;color:var(--mut)}
+@media (max-width:480px){.grid2{grid-template-columns:1fr}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>내전 팀 밸런스</h1>
+  <p class="sub">방장 1명이 명단·포지션별 점수를 넣으면 팀 후보 3개를 뽑아줍니다. 설치·로그인 없음 · 저장은 이 브라우저에만</p>
+</header>
+<div id="banner" class="banner" hidden></div>
+<main>
+  <section>
+    <div class="sechead">
+      <h2>① 멤버 <span id="cnt" class="ng"></span></h2>
+      <div><button type="button" id="btnDemo">예시 10명</button> <button type="button" id="btnAdd">+ 멤버 추가</button></div>
+    </div>
+    <div id="members"></div>
+  </section>
+  <section>
+    <h2>② 팀 짜기</h2>
+    <button type="button" id="btnRun" class="primary big">팀 후보 3개 뽑기</button>
+    <div id="runMsg" class="msg" hidden></div>
+    <div id="results"></div>
+  </section>
+  <section>
+    <h2>③ 공유</h2>
+    <div class="row2">
+      <label><input type="checkbox" id="anon"> 이름 가리기(#1~#10)</label>
+      <button type="button" id="btnShare">공유 링크 만들기</button>
+      <button type="button" id="btnCopy">복사</button>
+    </div>
+    <textarea id="linkBox" readonly placeholder="링크를 만들면 여기에 표시됩니다"></textarea>
+    <div id="copyHint"></div>
+    <p class="note">링크에는 명단과 점수가 압축·인코딩돼 들어갑니다(암호화 아님 — 받는 사람은 복원 가능). 이름을 숨기려면 '이름 가리기'를 켜세요.</p>
+  </section>
+</main>
+<script>
+/* 내전 팀 밸런스 — 코어(밸런싱·링크 코덱). DOM 의존 없음. */
+var POSITIONS = ['TOP', 'JGL', 'MID', 'ADC', 'SUP'];
+var POS_KR = { TOP: '탑', JGL: '정글', MID: '미드', ADC: '원딜', SUP: '서폿' };
+var TOL = 0.5;        // 후보 채우기 허용 오차: 최소차 + 0.5 이내
+var MIN_DIFF = 2;     // 후보끼리 최소 2명 다르게
+
+/* ---------- base64url (btoa 없이 동작: 테스트 환경 포함) ---------- */
+var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function b64u(bytes) {
+  var out = '';
+  for (var i = 0; i < bytes.length; i += 3) {
+    var b0 = bytes[i], b1 = i + 1 < bytes.length ? bytes[i + 1] : 0, b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    out += B64[b0 >> 2] + B64[((b0 & 3) << 4) | (b1 >> 4)];
+    if (i + 1 < bytes.length) out += B64[((b1 & 15) << 2) | (b2 >> 6)];
+    if (i + 2 < bytes.length) out += B64[b2 & 63];
+  }
+  return out;
+}
+function unb64u(s) {
+  var out = [], buf = 0, bits = 0;
+  for (var i = 0; i < s.length; i++) {
+    var v = B64.indexOf(s[i]);
+    if (v < 0) throw new Error('base64url 형식 오류');
+    buf = (buf << 6) | v; bits += 6;
+    if (bits >= 8) { bits -= 8; out.push((buf >> bits) & 255); }
+  }
+  return new Uint8Array(out);
+}
+function utf8enc(str) {
+  if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+  var s = unescape(encodeURIComponent(str)), b = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return b;
+}
+function utf8dec(bytes) {
+  if (typeof TextDecoder !== 'undefined') return new TextDecoder().decode(bytes);
+  var s = '';
+  for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return decodeURIComponent(escape(s));
+}
+
+/* ---------- 공유용 compact 형식 ----------
+ {v:1, p:[포지션], m:[[이름,[가능 idx],[포지션별 점수|null x5], prefIdx|null, active]], g:[대전기록], s:{설정}, t:세대번호} */
+function compact(state) {
+  var anyInactive = state.members.some(function (m) { return m.active === false; });
+  var ms = state.members.map(function (m) {
+    var poss = POSITIONS.map(function (p, i) { return m.possible.indexOf(p) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; });
+    var scs = POSITIONS.map(function (p) { return (m.possible.indexOf(p) >= 0 && m.scores[p] != null && m.scores[p] !== '') ? Number(m.scores[p]) : null; });
+    var row = [m.name, poss, scs, m.pref ? POSITIONS.indexOf(m.pref) : null];
+    if (anyInactive) row.push(m.active !== false);   // 전원 출전이면 4칸(기존 코덱과 호환)
+    return row;
+  });
+  return { v: 1, p: POSITIONS.slice(), m: ms, g: state.matches || [], s: state.settings || { goal: 'bal', tol: TOL, minDiff: MIN_DIFF }, t: state.t || 0 };
+}
+function expand(obj) {
+  if (!obj || obj.v !== 1) throw new Error('지원하지 않는 데이터 버전 ' + (obj && obj.v));
+  if (!Array.isArray(obj.p) || !Array.isArray(obj.m)) throw new Error('데이터 형식 오류');
+  return obj.m.map(function (row, i) {
+    var poss = (row[1] || []).map(function (ix) { return obj.p[ix]; }).filter(function (p) { return POSITIONS.indexOf(p) >= 0; });
+    var scores = {};
+    (row[2] || []).forEach(function (sc, ix) { if (sc != null && obj.p[ix]) scores[obj.p[ix]] = Number(sc); });
+    return {
+      id: 'm' + i + '_' + Math.floor(Math.random() * 1e6),
+      name: String(row[0] == null ? '' : row[0]),
+      possible: poss, scores: scores,
+      pref: row[3] != null && obj.p[row[3]] ? obj.p[row[3]] : null,
+      active: row.length > 4 ? !!row[4] : true
+    };
+  });
+}
+
+/* ---------- 링크 인코딩: lorb1.<b64u(deflate-raw)> / lorb1u.<b64u(raw)> ---------- */
+async function encodeLink(obj) {
+  var raw = utf8enc(JSON.stringify(obj));
+  if (typeof CompressionStream !== 'undefined') {
+    try {
+      var cs = new CompressionStream('deflate-raw');
+      var comp = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(cs)).arrayBuffer());
+      return 'lorb1.' + b64u(comp);
+    } catch (e) { /* 압축 실패 시 무압축 폴백 */ }
+  }
+  return 'lorb1u.' + b64u(raw);
+}
+async function decodeLink(link) {
+  link = String(link || '').trim();
+  var raw;
+  if (link.indexOf('lorb1u.') === 0) {
+    raw = unb64u(link.slice(7));
+  } else if (link.indexOf('lorb1.') === 0) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('이 브라우저는 압축 링크를 읽을 수 없어요');
+    var comp = unb64u(link.slice(6));
+    var ds = new DecompressionStream('deflate-raw');
+    raw = new Uint8Array(await new Response(new Blob([comp]).stream().pipeThrough(ds)).arrayBuffer());
+  } else {
+    throw new Error('알 수 없는 링크 형식이에요');
+  }
+  var obj = JSON.parse(utf8dec(raw));
+  if (obj.v !== 1) throw new Error('지원하지 않는 데이터 버전 ' + obj.v);
+  return obj;
+}
+
+/* ---------- 밸런싱 ---------- */
+function bestForSplit(A, B) {
+  var states = new Map();
+  states.set('0|0', new Map([[0, { s: 0, path: {} }]]));
+  for (var pi = 0; pi < POSITIONS.length; pi++) {
+    var pos = POSITIONS[pi];
+    var nxt = new Map();
+    states.forEach(function (diffs, key) {
+      var parts = key.split('|'), mA = +parts[0], mB = +parts[1];
+      for (var ia = 0; ia < A.length; ia++) {
+        if ((mA >> ia) & 1 || A[ia].possible.indexOf(pos) < 0 || A[ia].scores[pos] == null) continue;
+        var sa = Number(A[ia].scores[pos]);
+        for (var ib = 0; ib < B.length; ib++) {
+          if ((mB >> ib) & 1 || B[ib].possible.indexOf(pos) < 0 || B[ib].scores[pos] == null) continue;
+          var sb = Number(B[ib].scores[pos]);
+          var nk = (mA | (1 << ia)) + '|' + (mB | (1 << ib));
+          var tgt = nxt.get(nk);
+          if (!tgt) { tgt = new Map(); nxt.set(nk, tgt); }
+          var d = Math.round((sa - sb) * 2);
+          diffs.forEach(function (v, pd) {
+            var nd = pd + d, cand = v.s + sa, cur = tgt.get(nd);
+            if (!cur || cand > cur.s) {
+              var np = {};
+              for (var k in v.path) np[k] = v.path[k];
+              np[pos] = [ia, ib];
+              tgt.set(nd, { s: cand, path: np });
+            }
+          });
+        }
+      }
+    });
+    states = nxt;
+    if (!states.size) return null;
+  }
+  var fullKey = ((1 << A.length) - 1) + '|' + ((1 << B.length) - 1);
+  var fin = states.get(fullKey);
+  if (!fin) return null;
+  var best = null;
+  fin.forEach(function (v, d) {
+    var ad = Math.abs(d);
+    if (!best || ad < best.ad) best = { ad: ad, d: d, s: v.s, path: v.path };
+  });
+  if (!best) return null;
+  return { diff: best.ad / 2, sumA: best.s, sumB: best.s - best.d / 2, assign: best.path };
+}
+
+function repairHints(members, lacking) {
+  var hints = [];
+  Object.keys(lacking).forEach(function (p) {
+    var cnt = lacking[p];
+    var scored = members.filter(function (m) { return m.possible.indexOf(p) < 0 && m.scores[p] != null; }).map(function (m) { return m.name; });
+    var noScore = members.filter(function (m) { return m.possible.indexOf(p) < 0 && m.scores[p] == null; }).map(function (m) { return m.name; });
+    var s = POS_KR[p] + ': 가능 ' + cnt + '명(필요 2명)';
+    if (scored.length) s += ' → ' + scored.join(', ') + '는 점수는 있는데 가능 포지션에 없음. 이 중 1명의 가능 표시만 열면 해결';
+    else if (noScore.length) s += ' → 점수까지 새로 넣어야 함(' + noScore.slice(0, 3).join(', ') + ' 등)';
+    hints.push(s);
+  });
+  return hints;
+}
+
+function solve(members) {
+  var n = members.length;
+  if (n !== 10) return { ok: false, reason: '출전 10명을 맞춰주세요. 현재 ' + n + '명이에요.' };
+  for (var i = 0; i < n; i++) {
+    var m = members[i];
+    var has = m.possible.some(function (p) { return m.scores[p] != null; });
+    if (!has) return { ok: false, reason: m.name + ': 가능 포지션에 점수가 하나도 없어요.' };
+  }
+  var need = {};
+  POSITIONS.forEach(function (p) { need[p] = 0; });
+  members.forEach(function (m) { m.possible.forEach(function (p) { if (need[p] != null) need[p]++; }); });
+  var lacking = {};
+  POSITIONS.forEach(function (p) { if (need[p] < 2) lacking[p] = need[p]; });
+  if (Object.keys(lacking).length) return { ok: false, reason: '포지션 인원 부족 — ' + repairHints(members, lacking).join(' / '), lacking: lacking };
+
+  var t0 = Date.now();
+  var others = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  var out = [];
+  var combos = kCombinations(others, 4);   // C(9,4) = 126, 0번 멤버는 항상 A팀(스왑 중복 제거)
+  for (var ci = 0; ci < combos.length; ci++) {
+    var combo = combos[ci];
+    var ia = [0].concat(combo);
+    var A = ia.map(function (ix) { return members[ix]; });
+    var gb = others.filter(function (x) { return combo.indexOf(x) < 0; });
+    var B = gb.map(function (ix) { return members[ix]; });
+    var r = bestForSplit(A, B);
+    if (!r) continue;
+    r.ga = ia; r.gb = gb;
+    r.ta = r.sumA; r.tb = r.sumB;
+    out.push(r);
+  }
+  if (!out.length) return { ok: false, reason: '가능한 배정이 없어요(포지션 제약이 너무 빡빡해요).' };
+  out.sort(function (a, b) { return a.diff - b.diff; });
+  return { ok: true, best: out[0].diff, count: out.length, candidates: out, tol: TOL, ms: Date.now() - t0 };
+}
+
+function kCombinations(arr, k) {
+  var res = [];
+  (function rec(start, cur) {
+    if (cur.length === k) { res.push(cur.slice()); return; }
+    for (var i = start; i < arr.length; i++) { cur.push(arr[i]); rec(i + 1, cur); cur.pop(); }
+  })(0, []);
+  return res;
+}
+
+function pickDiverse(results, k, minDiff, tol) {
+  if (!results || !results.length) return [];
+  k = k || 3; minDiff = minDiff == null ? MIN_DIFF : minDiff; tol = tol == null ? TOL : tol;
+  var picked = [results[0]];
+  var pool = results.slice(1);
+  var base = results[0].diff;
+  function symDiff(a, b) {
+    var sb = {}; b.ga.forEach(function (x) { sb[x] = 1; });
+    var sa = {}; a.ga.forEach(function (x) { sa[x] = 1; });
+    var c = 0;
+    for (var x in sa) if (!sb[x]) c++;
+    for (var y in sb) if (!sa[y]) c++;
+    return c;
+  }
+  while (picked.length < k) {
+    var best = null, bestD = -1;
+    for (var i = 0; i < pool.length; i++) {
+      var r = pool[i];
+      if (r.diff > base + tol + 1e-9) continue;
+      var d = Infinity;
+      for (var j = 0; j < picked.length; j++) d = Math.min(d, symDiff(r, picked[j]));
+      if (d >= minDiff && d > bestD) { best = r; bestD = d; }
+    }
+    if (!best) break;
+    picked.push(best);
+    pool.splice(pool.indexOf(best), 1);
+  }
+  return picked;
+}
+
+/* 케이스 입력(회귀 픽스처) — 파이썬 balancer.py와 동일 */
+function fixtureMembers(rows) {
+  return rows.map(function (row, i) {
+    var scores = {};
+    row[1].forEach(function (p, j) { scores[p] = Number(row[2][j]); });
+    return { id: 'f' + i, name: row[0], possible: row[1].slice(), scores: scores, pref: row[1][0], active: true };
+  });
+}
+var FIXTURES = {
+  normal: [['김탑', ['TOP', 'MID'], [9.0, 6.0]], ['이정글', ['JGL', 'TOP'], [8.0, 6.5]], ['박미드', ['MID', 'ADC'], [8.5, 7.0]], ['최원딜', ['ADC', 'MID'], [8.0, 6.0]], ['정서폿', ['SUP', 'TOP'], [6.0, 4.0]], ['한탑2', ['TOP', 'JGL'], [5.0, 5.5]], ['오정글2', ['JGL', 'MID'], [6.0, 5.0]], ['서미드2', ['MID', 'SUP'], [6.5, 5.5]], ['강원딜2', ['ADC', 'SUP'], [5.5, 4.5]], ['윤서폿2', ['SUP', 'ADC'], [5.0, 4.0]]],
+  tight: [['김탑', ['TOP', 'MID'], [9.0, 6.0]], ['이정글', ['JGL'], [8.0]], ['박미드', ['MID', 'TOP'], [8.5, 6.0]], ['최원딜', ['ADC', 'MID'], [8.0, 6.0]], ['정서폿', ['SUP'], [6.0]], ['한탑2', ['TOP', 'MID'], [5.0, 4.5]], ['오정글2', ['JGL'], [6.0]], ['서미드2', ['MID', 'TOP'], [6.5, 5.0]], ['강원딜2', ['ADC', 'MID'], [5.5, 5.0]], ['윤서폿2', ['SUP'], [5.0]]],
+  ties: (function () { var a = []; for (var i = 1; i <= 10; i++) a.push(['M' + (i < 10 ? '0' : '') + i, POSITIONS.slice(), [5.0, 5.0, 5.0, 5.0, 5.0]]); return a; })(),
+  impossible: [['김탑', ['TOP', 'MID'], [9.0, 6.0]], ['이정글', ['JGL'], [8.0]], ['박미드', ['MID', 'TOP'], [8.5, 6.0]], ['최원딜', ['ADC', 'MID'], [8.0, 6.0]], ['정서폿', ['SUP', 'TOP'], [6.0, 4.0]], ['한탑2', ['TOP'], [5.0], { JGL: 5.0 }], ['오정글2', ['MID', 'ADC'], [6.0, 5.0]], ['서미드2', ['MID', 'SUP'], [6.5, 5.5]], ['강원딜2', ['ADC', 'SUP'], [5.5, 4.5]], ['윤서폿2', ['SUP', 'ADC'], [5.0, 4.0]]]
+};
+function fixture(name) {
+  return FIXTURES[name].map(function (row, i) {
+    var m = fixtureMembers([row.slice(0, 3)])[0];
+    m.id = 'f' + i;
+    if (row[3]) m.scores = Object.assign({}, row[3], m.scores); // 가능 표시 밖 점수(해제 제안용)
+    return m;
+  });
+}
+if (typeof module !== 'undefined') module.exports = { POSITIONS: POSITIONS, compact: compact, expand: expand, encodeLink: encodeLink, decodeLink: decodeLink, solve: solve, pickDiverse: pickDiverse, fixture: fixture, b64u: b64u, unb64u: unb64u };
+
+</script>
+<script>
+/* 내전 팀 밸런스 — 화면(DOM) 로직. core.js 다음에 실행됨. */
+(function () {
+  var K = 'lorb.v1', KB = 'lorb.backup.v1', KM = 'lorb.meta';
+  var S = fresh();
+  var locked = false;
+
+  function $(sel) { return document.querySelector(sel); }
+
+  function fresh() {
+    return { v: 1, savedAt: null, settings: { goal: 'bal', tol: TOL, minDiff: MIN_DIFF, tieEpsilon: 0 }, positions: POSITIONS.slice(), members: [], matches: [], lastCandidate: null, t: 0 };
+  }
+
+  function setBanner(text, kind) {
+    var b = $('#banner');
+    if (!text) { b.hidden = true; b.textContent = ''; return; }
+    b.hidden = false; b.className = 'banner ' + (kind || ''); b.textContent = text;
+  }
+
+  function validateFormat(st) {
+    var errs = [], seen = {};
+    st.members.forEach(function (m) {
+      var nm = (m.name || '').trim();
+      if (!nm) errs.push('이름이 빈 멤버가 있어요');
+      else if (seen[nm]) errs.push('이름 중복: ' + nm);
+      seen[nm] = 1;
+      m.possible.forEach(function (p) {
+        var raw = m.scores[p], sc = Number(raw);
+        if (raw === '' || raw == null || !isFinite(sc)) errs.push((nm || '?') + ' ' + POS_KR[p] + ': 점수를 넣어주세요');
+        else if (sc < 1 || sc > 10) errs.push((nm || '?') + ' ' + POS_KR[p] + ': 점수는 1~10');
+        else if (Math.round(sc * 2) !== sc * 2) errs.push((nm || '?') + ' ' + POS_KR[p] + ': 0.5 단위');
+      });
+    });
+    return errs;
+  }
+
+  function save() {
+    if (locked) return;
+    var errs = validateFormat(S);
+    if (errs.length) { setBanner('저장 보류 — ' + errs.join(' / '), 'warn'); return; }
+    if ($('#banner').className.indexOf('ok') >= 0) setBanner('');
+    try {
+      S.savedAt = new Date().toISOString();
+      var prev = localStorage.getItem(K);
+      if (prev) localStorage.setItem(KB, prev);
+      localStorage.setItem(K, JSON.stringify(S));
+      localStorage.setItem(KM, JSON.stringify({ lastSaved: S.savedAt, build: 'v1.0' }));
+    } catch (e) { setBanner('저장 실패: ' + e.message, 'warn'); }
+  }
+
+  function load() {
+    var st = null;
+    try {
+      var raw = localStorage.getItem(K);
+      if (raw) { try { st = JSON.parse(raw); } catch (e) { st = null; } }
+      if (!st) { var b = localStorage.getItem(KB); if (b) st = JSON.parse(b); }
+    } catch (e) { st = null; }
+    if (!st) return;
+    if (st.v > 1) {
+      locked = true;
+      setBanner('새 버전(v' + st.v + ')에서 만든 데이터라 덮어쓰지 않아요. 이 화면은 읽기 전용입니다.', 'warn');
+    }
+    if (st && st.v === 1) {
+      S = Object.assign(fresh(), st);
+      S.settings = Object.assign({ goal: 'bal', tol: TOL, minDiff: MIN_DIFF, tieEpsilon: 0 }, st.settings || {});
+      S.positions = POSITIONS.slice();
+      S.members = (S.members || []).map(function (m, i) {
+        var poss = (m.possible || []).filter(function (p) { return POSITIONS.indexOf(p) >= 0; });
+        var scores = {};
+        poss.forEach(function (p) { if (m.scores && m.scores[p] != null) scores[p] = m.scores[p]; });
+        return { id: m.id || ('m' + i), name: m.name || '', possible: poss, scores: scores, pref: (poss.indexOf(m.pref) >= 0 ? m.pref : null), active: m.active !== false };
+      });
+      S.matches = S.matches || [];
+    }
+  }
+
+  function cntText() {
+    var a = S.members.filter(function (m) { return m.active; }).length;
+    $('#cnt').textContent = '(' + a + '/10 출전)';
+    $('#cnt').className = a === 10 ? 'ok' : 'ng';
+  }
+
+  function renderMembers(focusIdx) {
+    var box = $('#members');
+    box.innerHTML = '';
+    S.members.forEach(function (m, idx) {
+      var card = document.createElement('div');
+      card.className = 'mcard' + (m.active ? '' : ' off');
+      card.dataset.idx = idx;
+
+      var head = document.createElement('div'); head.className = 'mrow';
+      var name = document.createElement('input');
+      name.className = 'mname'; name.type = 'text'; name.maxLength = 16; name.placeholder = '이름'; name.value = m.name; name.setAttribute('aria-label', '멤버 이름');
+      var act = document.createElement('label'); act.className = 'act';
+      act.innerHTML = '<input type="checkbox" class="mact"' + (m.active ? ' checked' : '') + '> 출전';
+      var del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = '✕'; del.title = '삭제';
+      head.appendChild(name); head.appendChild(act); head.appendChild(del);
+      card.appendChild(head);
+
+      var chips = document.createElement('div'); chips.className = 'chips';
+      POSITIONS.forEach(function (p) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'chip' + (m.possible.indexOf(p) >= 0 ? ' on' : ''); b.dataset.pos = p;
+        b.textContent = POS_KR[p];
+        chips.appendChild(b);
+      });
+      card.appendChild(chips);
+
+      if (m.possible.length) {
+        var sc = document.createElement('div'); sc.className = 'scores';
+        POSITIONS.forEach(function (p) {
+          if (m.possible.indexOf(p) < 0) return;
+          var lb = document.createElement('label'); lb.className = 'score';
+          var sp = document.createElement('span'); sp.textContent = POS_KR[p];
+          var inp = document.createElement('input');
+          inp.type = 'number'; inp.className = 'scin'; inp.dataset.pos = p; inp.min = '1'; inp.max = '10'; inp.step = '0.5'; inp.inputMode = 'decimal';
+          inp.value = (m.scores[p] != null && m.scores[p] !== '') ? m.scores[p] : '';
+          inp.setAttribute('aria-label', m.name + ' ' + POS_KR[p] + ' 점수');
+          lb.appendChild(sp); lb.appendChild(inp);
+          sc.appendChild(lb);
+        });
+        card.appendChild(sc);
+
+        var pf = document.createElement('div'); pf.className = 'pref';
+        var sel = document.createElement('select'); sel.className = 'prefsel';
+        sel.innerHTML = '<option value="">선호 포지션: 없음</option>' + m.possible.map(function (p) { return '<option value="' + p + '"' + (m.pref === p ? ' selected' : '') + '>' + POS_KR[p] + '</option>'; }).join('');
+        pf.appendChild(sel);
+        card.appendChild(pf);
+      } else {
+        var hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = '가능 포지션을 하나 이상 골라주세요.';
+        card.appendChild(hint);
+      }
+      box.appendChild(card);
+    });
+    cntText();
+    if (focusIdx != null) {
+      var el = box.querySelector('.mcard[data-idx="' + focusIdx + '"] .mname');
+      if (el) el.focus();
+    }
+  }
+
+  function candCard(r, idx, members) {
+    var el = document.createElement('div'); el.className = 'cand';
+    var head = document.createElement('div'); head.className = 'candhead';
+    head.innerHTML = '<b>후보 ' + (idx + 1) + '</b> · A <b>' + r.ta.toFixed(1) + '</b> vs B <b>' + r.tb.toFixed(1) + '</b> <span class="diff">차이 ' + r.diff.toFixed(1) + (r.diff === 0 ? ' (완전 동점)' : '') + '</span>';
+    el.appendChild(head);
+    var grid = document.createElement('div'); grid.className = 'grid2';
+    [['A', r.ga], ['B', r.gb]].forEach(function (pair, ti) {
+      var team = document.createElement('div'); team.className = 'team ' + pair[0].toLowerCase();
+      var th = document.createElement('div'); th.className = 'teamhead'; th.textContent = pair[0] + '팀';
+      team.appendChild(th);
+      POSITIONS.forEach(function (pos) {
+        var a = r.assign[pos]; if (!a) return;
+        var mem = members[pair[1][ti === 0 ? a[0] : a[1]]];
+        var row = document.createElement('div'); row.className = 'prow';
+        row.innerHTML = '<span class="pos">' + POS_KR[pos] + '</span><span class="nm">' + escapeHtml(mem.name) + '</span><span class="pt">' + Number(mem.scores[pos]).toFixed(1) + '</span>';
+        team.appendChild(row);
+      });
+      grid.appendChild(team);
+    });
+    el.appendChild(grid);
+    return el;
+  }
+
+  function escapeHtml(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function run() {
+    var msg = $('#runMsg'), res = $('#results');
+    res.innerHTML = ''; msg.hidden = true;
+    var active = S.members.filter(function (m) { return m.active; });
+    var out = solve(active);
+    if (!out.ok) {
+      msg.hidden = false; msg.className = 'msg warn'; msg.textContent = '팀을 짤 수 없어요 — ' + out.reason;
+      return;
+    }
+    var picked = pickDiverse(out.candidates, 3);
+    picked.forEach(function (r, i) { res.appendChild(candCard(r, i, active)); });
+    msg.hidden = false; msg.className = 'msg ok';
+    msg.textContent = '점수차 최소 ' + out.best.toFixed(1) + ' · 팀 분할 ' + out.count + '개 검사 · 후보 ' + picked.length + '개' + (picked.length < 3 ? ' (조건을 만족하는 후보가 ' + picked.length + '개뿐이에요 — 억지로 채우지 않았어요)' : '') + ' · ' + out.ms + 'ms';
+  }
+
+  function fillDemo() {
+    if (S.members.length && !confirm('지금 명단을 예시 10명으로 바꿀까요?')) return;
+    S.members = fixture('normal');
+    save(); renderMembers(); $('#results').innerHTML = ''; $('#runMsg').hidden = true;
+  }
+
+  async function makeShare() {
+    var box = $('#linkBox');
+    var c = compact(S);
+    c.t = (S.t || 0) + 1; S.t = c.t;
+    if ($('#anon').checked) c.m.forEach(function (row, i) { row[0] = '#' + (i + 1); });
+    save();
+    try {
+      var base = location.href.split('#')[0];
+      box.value = base + '#d=' + await encodeLink(c);
+      $('#copyHint').textContent = '링크 길이 ' + box.value.length + '자' + ($('#anon').checked ? ' · 이름 익명화됨' : '');
+    } catch (e) { setBanner('링크 만들기 실패: ' + e.message, 'warn'); }
+  }
+
+  async function copyShare() {
+    var box = $('#linkBox');
+    if (!box.value) await makeShare();
+    if (!box.value) return;
+    try { await navigator.clipboard.writeText(box.value); $('#copyHint').textContent = '복사됨 ✓'; }
+    catch (e) { box.select(); try { document.execCommand('copy'); $('#copyHint').textContent = '복사됨 ✓'; } catch (e2) { $('#copyHint').textContent = '길게 눌러 복사해 주세요'; } }
+  }
+
+  async function checkHash() {
+    var h = location.hash || '';
+    if (h.indexOf('#d=') !== 0) return;
+    var link = decodeURIComponent(h.slice(3));
+    try {
+      var obj = await decodeLink(link);
+      S.members = expand(obj);
+      if (obj.s) S.settings = Object.assign(S.settings, obj.s);
+      if (obj.t) S.t = obj.t;
+      save(); renderMembers();
+      setBanner('공유 링크에서 명단을 불러왔어요. 내 기기에 저장했습니다.', 'ok');
+    } catch (e) {
+      setBanner('공유 링크를 읽지 못했어요: ' + e.message, 'warn');
+    }
+  }
+
+  function bind() {
+    var box = $('#members');
+    box.addEventListener('input', function (ev) {
+      var t = ev.target, card = t.closest('.mcard'); if (!card) return;
+      var m = S.members[+card.dataset.idx];
+      if (t.classList.contains('mname')) { m.name = t.value; save(); }
+      else if (t.classList.contains('scin')) { m.scores[t.dataset.pos] = t.value; save(); }
+    });
+    box.addEventListener('change', function (ev) {
+      var t = ev.target, card = t.closest('.mcard'); if (!card) return;
+      var m = S.members[+card.dataset.idx];
+      if (t.classList.contains('mact')) {
+        m.active = t.checked; card.classList.toggle('off', !m.active); save(); cntText();
+      } else if (t.classList.contains('prefsel')) {
+        m.pref = t.value || null; save();
+      }
+    });
+    box.addEventListener('click', function (ev) {
+      var t = ev.target, card = t.closest('.mcard'); if (!card) return;
+      var idx = +card.dataset.idx, m = S.members[idx];
+      if (t.classList.contains('del')) {
+        S.members.splice(idx, 1); save(); renderMembers();
+      } else if (t.classList.contains('chip')) {
+        var p = t.dataset.pos, k = m.possible.indexOf(p);
+        if (k >= 0) { m.possible.splice(k, 1); delete m.scores[p]; if (m.pref === p) m.pref = null; }
+        else { m.possible.push(p); }
+        save(); renderMembers();
+      }
+    });
+    $('#btnAdd').addEventListener('click', function () {
+      S.members.push({ id: 'm' + Date.now(), name: '', possible: [], scores: {}, pref: null, active: true });
+      save(); renderMembers(S.members.length - 1);
+    });
+    $('#btnDemo').addEventListener('click', fillDemo);
+    $('#btnRun').addEventListener('click', run);
+    $('#btnShare').addEventListener('click', makeShare);
+    $('#btnCopy').addEventListener('click', copyShare);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    load(); bind(); renderMembers(); checkHash();
+  });
+})();
+
+</script>
+</body>
+</html>
